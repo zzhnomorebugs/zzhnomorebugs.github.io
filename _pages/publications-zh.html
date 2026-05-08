@@ -1,0 +1,40 @@
+---
+layout: archive
+title: "论文发表"
+permalink: /zh/publications/
+author_profile: true
+lang: zh-CN
+lang_switch_url: /publications/
+---
+
+{% include base_path %}
+
+<div class="publications-page">
+  <div class="publications-page__content">
+    <div class="wordwrap"> <sup>#</sup> 通讯作者；* 共同贡献。</div>
+
+    {% if site.publication_category %}
+      {% for category in site.publication_category  %}
+        {% assign title_shown = false %}
+        {% for post in site.publications reversed %}
+          {% if post.category != category[0] %}
+            {% continue %}
+          {% endif %}
+          {% unless title_shown %}
+            <h2>{{ category[1].title_zh | default: category[1].title }}</h2><hr />
+            {% assign title_shown = true %}
+          {% endunless %}
+          {% include archive-single.html %}
+        {% endfor %}
+      {% endfor %}
+    {% else %}
+      {% for post in site.publications reversed %}
+        {% include archive-single.html %}
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <aside class="publications-page__nav">
+    {% include publications-nav.html %}
+  </aside>
+</div>
