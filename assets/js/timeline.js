@@ -66,12 +66,15 @@
   let opener = null;
   let expandedNode = null;
   let verticalLayout = null;
-  const verticalDuration = 480;
   const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: content}]) => {
     if (!content.isConnected) return;
     const plot = content.closest('.vertical-chart__plot');
     const spill = content.getBoundingClientRect().bottom - plot.getBoundingClientRect().bottom;
-    verticalScroll.firstElementChild.style.setProperty('--vertical-spill', Math.max(0, Math.ceil(spill)) + 'px');
+    const spillHeight = Math.max(0, Math.ceil(spill)) + 'px';
+    const chartStyle = verticalScroll.firstElementChild.style;
+    if (chartStyle.getPropertyValue('--vertical-spill') !== spillHeight) {
+      chartStyle.setProperty('--vertical-spill', spillHeight);
+    }
   }) : null;
 
   function period(p) { return dateLabel(p.startIndex) + ' – ' + (p.end ? dateLabel(p.endIndex) : words.present); }
@@ -325,15 +328,12 @@
     projects.forEach(p => activeMonths.fill(1, last - p.endIndex, last - p.startIndex + 1));
     const boundaries = [0];
     const rows = [];
-    const trunk = [];
-    let runStart = 0;
     let height = 0;
     for (let row = 0; row < totalMonths;) {
       const gap = !activeMonths[row];
       let end = row + 1;
       if (gap) {
         while (end < totalMonths && !activeMonths[end]) end++;
-        if (height > runStart) trunk.push(`M 50 ${runStart} V ${height}`);
       }
       const size = gap ? gapHeight : monthHeight;
       rows.push({row, end, y: height, size, gap});
@@ -341,11 +341,9 @@
         boundaries[i] = height + size * (i - row) / (end - row);
       }
       height += size;
-      if (gap) runStart = height;
       row = end;
     }
-    if (height > runStart) trunk.push(`M 50 ${runStart} V ${height}`);
-    return {boundaries, rows, height, trunk: trunk.join(' ')};
+    return {boundaries, rows, height};
   }
 
   function renderVerticalScale(plot, rows) {
@@ -398,6 +396,27 @@
     return stroke;
   }
 
+  function renderVerticalTrunk(graph, intervals, boundaries) {
+    const occupied = [];
+    const idle = [];
+    const segment = (top, bottom) => `M 50 ${boundaries[top]} V ${boundaries[bottom]}`;
+    let start = 0;
+    let end = 0;
+    // The intervals are ordered from top to bottom. Merge touching and overlapping projects.
+    intervals.forEach(({top, bottom}) => {
+      if (top > end) {
+        if (end > start) occupied.push(segment(start, end));
+        idle.push(segment(end, top));
+        start = top;
+      }
+      end = Math.max(end, bottom);
+    });
+    if (end > start) occupied.push(segment(start, end));
+    if (end < totalMonths) idle.push(segment(end, totalMonths));
+    if (occupied.length) verticalPath(graph, 'vertical-trunk', occupied.join(' '));
+    if (idle.length) verticalPath(graph, 'vertical-idle', idle.join(' '));
+  }
+
   function branchPath(top, bottom, x) {
     if (x === 50) return `M 50 ${top} V ${bottom}`;
     // Match the vertical tangent at both ends of each branch transition.
@@ -414,7 +433,6 @@
     const chart = node('div', 'vertical-chart');
     chart.style.setProperty('--lanes', lanes.length);
     chart.style.setProperty('--plot-height', time.height + 'px');
-    chart.style.setProperty('--vertical-duration', verticalDuration + 'ms');
     const header = node('div', 'vertical-chart__head');
     header.append(node('span', 'vertical-chart__date', words.monthAxis));
     const plot = node('div', 'vertical-chart__plot');
@@ -438,10 +456,11 @@
       graph.setAttribute('preserveAspectRatio', 'none');
       graph.setAttribute('aria-hidden', 'true');
       graph.setAttribute('focusable', 'false');
-      verticalPath(graph, 'vertical-trunk', time.trunk);
+      const intervals = verticalIntervals(list.filter(p => p.lane === index));
+      renderVerticalTrunk(graph, intervals, time.boundaries);
       lane.append(graph);
       const frames = [];
-      verticalIntervals(list.filter(p => p.lane === index)).forEach(interval => {
+      intervals.forEach(interval => {
         const {project, top, bottom, x, slots} = interval;
         const topY = time.boundaries[top];
         const bottomY = time.boundaries[bottom];
@@ -522,9 +541,12 @@
     });
     geometry.positions.forEach(({frame, column, center, width}) => {
       const x = Number(((center - offsets[column]) / geometry.columns[column] * 100).toFixed(3));
-      frame.card.style.setProperty('--branch-x', x + '%');
+      if (frame.x !== x) {
+        frame.card.style.setProperty('--branch-x', x + '%');
+        frame.span.setAttribute('d', branchPath(frame.topY, frame.bottomY, x));
+        frame.x = x;
+      }
       frame.card.style.setProperty('--frame-width', width + 'px');
-      frame.span.setAttribute('d', branchPath(frame.topY, frame.bottomY, x));
     });
   }
 
@@ -534,7 +556,11 @@
     cancelAnimationFrame(layout.animation);
     layout.viewportWidth = verticalScroll.clientWidth;
     const target = verticalGeometry(layout, selected);
+    layout.chart.querySelectorAll('.vertical-chart__topic').forEach((heading, i) => {
+      heading.classList.toggle('vertical-chart__topic--focused', layout.tracks[i].some(frame => frame.card === selected));
+    });
     target.positions.forEach(({frame, width}) => {
+      frame.span.classList.toggle('vertical-span--focused', frame.card === selected);
       frame.card.classList.toggle('vertical-project--compact', Boolean(selected && frame.card !== selected && width < 112));
       if (frame.card === selected) {
         frame.card.style.setProperty('--vertical-open-image-height', Math.max(132, Math.min(380, width * 0.52)) + 'px');
@@ -549,15 +575,28 @@
       endScroll = Math.max(0, Math.min(left - 4, Math.max(startScroll, right - target.visible + 4)));
     }
     const initial = layout.geometry;
+    const previousSelection = layout.selected;
+    const previousMotion = layout.motion;
+    layout.selected = selected;
+    layout.motion = null;
     if (!initial || !animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       applyVerticalGeometry(layout, target);
       verticalScroll.scrollLeft = endScroll;
       return;
     }
-    const started = performance.now();
+    // Match CSS transition reversal so the card and its contents arrive together after a second click.
+    const reversing = previousMotion && selected === previousMotion.from;
+    const factor = reversing ? 1 - previousMotion.factor * (1 - previousMotion.eased) : 1;
+    // The chart sets this duration in milliseconds for both CSS and the moving tracks.
+    const duration = parseFloat(getComputedStyle(layout.chart).getPropertyValue('--vertical-duration')) * factor;
+    const motion = {from: previousSelection, factor, eased: 0};
+    layout.motion = motion;
+    let started;
     function step(now) {
-      const t = Math.min(1, (now - started) / verticalDuration);
+      if (started === undefined) started = now;
+      const t = duration > 0 ? Math.min(1, (now - started) / duration) : 1;
       const ease = t * t * (3 - 2 * t);
+      motion.eased = ease;
       const interpolate = (from, to) => from + (to - from) * ease;
       applyVerticalGeometry(layout, {
         columns: target.columns.map((width, i) => interpolate(initial.columns[i], width)),
@@ -567,6 +606,7 @@
       });
       if (startScroll !== endScroll) verticalScroll.scrollLeft = interpolate(startScroll, endScroll);
       if (t < 1) layout.animation = requestAnimationFrame(step);
+      else layout.motion = null;
     }
     layout.animation = requestAnimationFrame(step);
   }
