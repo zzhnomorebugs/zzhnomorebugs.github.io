@@ -6,12 +6,12 @@
   const words = zh ? {
     present: '至今', period: '研究周期', publication: '论文 / 发表年份', ongoing: '进行中',
     details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目',
-    now: '现在', months: '个月', count: '个项目',
+    now: '现在', months: '个月', monthAxis: '月份', count: '个项目',
     project: '项目', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。', collapse: '收起详情'
   } : {
     present: 'Present', period: 'Research period', publication: 'Publication / year', ongoing: 'Ongoing',
     details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry',
-    now: 'Now', months: 'mo', count: 'projects',
+    now: 'Now', months: 'mo', monthAxis: 'Month', count: 'projects',
     project: 'Project', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.', collapse: 'Collapse details'
   };
   function read(id) { return JSON.parse(document.getElementById(id).textContent); }
@@ -65,6 +65,11 @@
   if (!columns.some((_, i) => String(i) === topic)) topic = 'all';
   let opener = null;
   let expandedNode = null;
+  const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: card}]) => {
+    if (!card.isConnected) return;
+    const spill = card.offsetTop + card.offsetHeight - card.parentElement.clientHeight;
+    verticalScroll.firstElementChild.style.setProperty('--vertical-spill', Math.max(0, spill) + 'px');
+  }) : null;
 
   function period(p) { return dateLabel(p.startIndex) + ' – ' + (p.end ? dateLabel(p.endIndex) : words.present); }
   function publication(p, compact) {
@@ -221,9 +226,14 @@
     ganttScroll.append(chart);
   }
 
-  function verticalProject(p) {
+  function verticalProject(p, {top, bottom, x, slots}) {
     const card = color(node('article', 'vertical-project'), p.lane);
     card.dataset.project = p.id;
+    const duration = bottom - top;
+    card.style.setProperty('--anchor', (top + bottom) / 2);
+    card.style.setProperty('--branch-x', x + '%');
+    card.style.setProperty('--slots', slots);
+    if (duration <= 2) card.classList.add('vertical-project--short');
     const toggle = node('button', 'vertical-project__toggle');
     const details = node('div', 'vertical-project__details');
     toggle.type = 'button';
@@ -240,7 +250,6 @@
     }
     const label = node('span', 'vertical-project__label');
     const name = p.shortTitle || p.name;
-    const duration = p.endIndex - p.startIndex + 1;
     label.append(node('strong', 'vertical-project__name', name),
       node('span', 'vertical-project__period', period(p) + ' · ' + duration + ' ' + words.months));
     const chevron = node('span', 'vertical-project__chevron');
@@ -268,48 +277,90 @@
     return card;
   }
 
+  function verticalIntervals(laneProjects) {
+    const components = [];
+    let componentEnd = -Infinity;
+    laneProjects.forEach(project => {
+      // Newest first. Keep each connected set of overlapping dates on stable branches.
+      const top = last - project.endIndex;
+      // The lower edge follows the last occupied row, so both dates are inclusive.
+      const bottom = last - project.startIndex + 1;
+      if (top >= componentEnd) components.push([]);
+      components[components.length - 1].push({project, top, bottom});
+      componentEnd = Math.max(componentEnd, bottom);
+    });
+    return components.flatMap(component => {
+      const slotEnds = [];
+      const assigned = component.map(interval => {
+        const available = slotEnds.findIndex(bottom => bottom <= interval.top);
+        const slot = available === -1 ? slotEnds.length : available;
+        slotEnds[slot] = interval.bottom;
+        return {...interval, slot};
+      });
+      const slots = slotEnds.length;
+      return assigned.map(interval => ({...interval, slots, x: (interval.slot + 0.5) / slots * 100}));
+    });
+  }
+
   function renderVertical(list) {
     const lanes = columns.map((column, index) => ({column, index}))
       .filter(lane => topic === 'all' || String(lane.index) === topic);
     const chart = node('div', 'vertical-chart');
     chart.style.setProperty('--lanes', lanes.length);
+    chart.style.setProperty('--months', totalMonths);
     const header = node('div', 'vertical-chart__head');
+    header.append(node('span', 'vertical-chart__date', words.monthAxis));
     const plot = node('div', 'vertical-chart__plot');
-    const rails = node('div', 'vertical-rails');
-    rails.setAttribute('aria-hidden', 'true');
+    const guides = node('div', 'vertical-guides');
+    const scale = node('div', 'vertical-scale');
+    guides.setAttribute('aria-hidden', 'true');
+    scale.setAttribute('aria-hidden', 'true');
+    for (let index = last; index >= first; index--) {
+      const row = last - index;
+      const year = index === last || index % 12 === 11;
+      const quarter = index % 3 === 2;
+      const suffix = year ? '--year' : '--quarter';
+      const tick = node('span', 'vertical-tick', year || quarter ? dateLabel(index) : String(index % 12 + 1).padStart(2, '0'));
+      tick.style.setProperty('--row', row);
+      if (year || quarter) {
+        tick.classList.add('vertical-tick' + suffix);
+        const guide = node('span', 'vertical-guide vertical-guide' + suffix);
+        guide.style.setProperty('--row', row);
+        guides.append(guide);
+      }
+      scale.append(tick);
+    }
+    plot.append(guides, scale);
+
+    const previousId = expandedNode?.dataset.project;
+    let replacementNode = null;
+    let maxSlots = 1;
     lanes.forEach(({column, index}) => {
       const heading = color(node('h3', 'vertical-chart__topic', column.label), index);
       heading.id = 'timeline-vertical-topic-' + index;
       header.append(heading);
-      rails.append(color(node('div', 'vertical-rail'), index));
-    });
-    plot.append(rails);
-
-    const previousId = expandedNode?.dataset.project;
-    let replacementNode = null;
-    const years = [...new Set(list.map(p => Math.floor(p.endIndex / 12)))];
-    years.forEach(year => {
-      const heading = node('h2', 'vertical-year', year);
-      heading.id = 'timeline-vertical-year-' + year;
-      const row = node('div', 'vertical-row');
-      const matches = list.filter(p => Math.floor(p.endIndex / 12) === year);
-      lanes.forEach(({index}) => {
-        const lane = node('div', 'vertical-lane');
-        const laneProjects = matches.filter(p => p.lane === index);
-        if (laneProjects.length) {
-          lane.setAttribute('role', 'group');
-          lane.setAttribute('aria-labelledby', heading.id + ' timeline-vertical-topic-' + index);
-        }
-        laneProjects.forEach(p => {
-          const card = verticalProject(p);
-          if (card.dataset.project === previousId) replacementNode = card;
-          lane.append(card);
-        });
-        row.append(lane);
+      const lane = color(node('div', 'vertical-lane'), index);
+      lane.setAttribute('role', 'group');
+      lane.setAttribute('aria-labelledby', heading.id);
+      verticalIntervals(list.filter(p => p.lane === index)).forEach(interval => {
+        const {project, top, bottom, x, slots} = interval;
+        const span = node('div', 'vertical-span');
+        span.dataset.project = project.id;
+        span.setAttribute('aria-hidden', 'true');
+        span.style.setProperty('--span-top', top);
+        span.style.setProperty('--span-length', bottom - top);
+        span.style.setProperty('--branch-x', x + '%');
+        if (x !== 50) span.classList.add(x < 50 ? 'vertical-span--left' : 'vertical-span--right');
+        const card = verticalProject(project, interval);
+        if (card.dataset.project === previousId) replacementNode = card;
+        maxSlots = Math.max(maxSlots, slots);
+        lane.append(span, card);
       });
-      plot.append(heading, row);
+      plot.append(lane);
     });
+    if (maxSlots > 2) chart.style.setProperty('--min-lane-width', maxSlots * 145 + 'px');
     chart.append(header, plot);
+    verticalSize?.disconnect();
     verticalScroll.replaceChildren(chart);
     expandedNode = null;
     if (replacementNode) setExpandedNode(replacementNode);
@@ -324,10 +375,13 @@
   }
 
   function setExpandedNode(next) {
+    const measuredCard = next || expandedNode;
     if (expandedNode) updateNodeExpansion(expandedNode, false);
     expandedNode = next;
     if (next) updateNodeExpansion(next, true);
     verticalScroll.firstElementChild.classList.toggle('vertical-chart--focused', Boolean(next));
+    verticalSize?.disconnect();
+    if (measuredCard) verticalSize?.observe(measuredCard);
   }
 
   function closeExpandedNode() {
