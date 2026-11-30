@@ -295,7 +295,7 @@
     return card;
   }
 
-  function verticalIntervals(laneProjects) {
+  function verticalProjectGroups(laneProjects) {
     const components = [];
     let componentEnd = -Infinity;
     laneProjects.forEach(project => {
@@ -307,7 +307,7 @@
       components[components.length - 1].push({project, top, bottom});
       componentEnd = Math.max(componentEnd, bottom);
     });
-    return components.flatMap(component => {
+    return components.map(component => {
       const slotEnds = [];
       const assigned = component.map(interval => {
         const available = slotEnds.findIndex(bottom => bottom <= interval.top);
@@ -396,36 +396,66 @@
     return stroke;
   }
 
-  function prepareVerticalTrack({frames, idle}, height) {
+  function prepareVerticalTrack({frames, groups, idle}, height) {
+    frames.forEach(frame => {
+      frame.portY = frame.topY + frame.card.firstElementChild.offsetTop + 1;
+    });
+
     const gaps = [];
     let end = 0;
-    const edges = [...new Set(frames.flatMap(frame => [frame.topY, frame.bottomY]))].sort((a, b) => a - b);
-    const passing = y => frames.find(frame => frame.topY < y && y < frame.bottomY);
-    frames.forEach(frame => {
-      if (frame.topY > end) gaps.push(`M 0 ${end} V ${frame.topY}`);
-      end = Math.max(end, frame.bottomY);
-
-      // A concurrent project forks from a continuing thread at its actual date.
-      // Leave room for both curves when projects overlap for just one month.
-      frame.entry = passing(frame.topY);
-      frame.exit = passing(frame.bottomY);
-      // Reach the centered card marker before the opaque label covers the thread.
-      const clearance = Math.max(4, frame.card.firstElementChild.offsetTop - 6);
-      const lead = Math.min(78, clearance, (frame.bottomY - frame.topY) / 3);
-      const nextEdge = edges[edges.indexOf(frame.topY) + 1];
-      const previousEdge = edges[edges.indexOf(frame.bottomY) - 1];
-      frame.entryLead = Math.min(lead, (nextEdge - frame.topY) / 2);
-      frame.exitLead = Math.min(lead, (frame.bottomY - previousEdge) / 2);
+    groups.forEach(group => {
+      if (group.top > end) gaps.push(`M 0 ${end} V ${group.top}`);
+      end = group.bottom;
+      const parallel = group.slots > 1;
+      if (parallel) {
+        const divider = Math.ceil(group.slots / 2);
+        group.left = group.frames.find(frame => frame.interval.slot === divider - 1);
+        group.right = group.frames.find(frame => frame.interval.slot === divider);
+      }
+      // Reserve room above the first marker for a short branch in a parallel group.
+      const firstPort = Math.min(...group.frames.map(frame => frame.portY));
+      const entryRoom = Math.max(0, firstPort - group.top - 4);
+      group.straightTop = group.top + Math.min(72, parallel ? entryRoom / 2 : entryRoom);
+      const exitRoom = Math.min(...group.frames.map(frame =>
+        group.bottom - frame.bottomY + frame.portY - frame.topY - 4));
+      group.straightBottom = group.bottom - Math.min(72, Math.max(0, exitRoom));
     });
     if (end < height) gaps.push(`M 0 ${end} V ${height}`);
     idle.setAttribute('d', gaps.join(' '));
   }
 
-  function branchPath({topY, bottomY, center, entry, exit, entryLead, exitLead}, restingX) {
-    const from = entry?.center ?? restingX;
-    const to = exit?.center ?? restingX;
-    return `M ${from} ${topY} C ${from} ${topY + entryLead * .6}, ${center} ${topY + entryLead * .4}, ${center} ${topY + entryLead}` +
-      ` V ${bottomY - exitLead} C ${center} ${bottomY - exitLead * .4}, ${to} ${bottomY - exitLead * .6}, ${to} ${bottomY}`;
+  function threadTurn(x1, y1, x2, y2) {
+    if (x1 === x2) return ` V ${y2}`;
+    const midY = (y1 + y2) / 2;
+    return ` C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+  }
+
+  function drawVerticalTrack({groups, idle}, restingX) {
+    idle.setAttribute('transform', `translate(${restingX} 0)`);
+    groups.forEach((group, i) => {
+      if (group.slots === 1) group.axis = group.frames[0].center;
+      else {
+        const leftEdge = group.left.center + group.left.width / 2;
+        const rightEdge = group.right.center - group.right.width / 2;
+        group.axis = (leftEdge + rightEdge) / 2;
+      }
+      const previous = groups[i - 1];
+      const touching = previous?.bottom === group.top;
+      const fromX = touching ? previous.axis : restingX;
+      const fromY = touching ? previous.straightBottom : group.top;
+      let path = `M ${fromX} ${fromY}` + threadTurn(fromX, fromY, group.axis, group.straightTop);
+      path += ` V ${group.straightBottom}`;
+      if (groups[i + 1]?.top !== group.bottom) {
+        path += threadTurn(group.axis, group.straightBottom, restingX, group.bottom);
+      }
+      group.spine.setAttribute('d', path);
+      if (group.slots > 1) {
+        group.frames.forEach(frame => {
+          const y = Math.max(group.straightTop, frame.topY, frame.portY - 36);
+          frame.span.setAttribute('d', `M ${group.axis} ${y}` + threadTurn(group.axis, y, frame.center, frame.portY));
+        });
+      }
+    });
   }
 
   function renderVertical(list) {
@@ -457,21 +487,22 @@
       const lane = color(node('div', 'vertical-lane'), index);
       lane.setAttribute('role', 'group');
       lane.setAttribute('aria-labelledby', heading.id);
-      const intervals = verticalIntervals(list.filter(p => p.lane === index));
-      const frames = [];
-      intervals.forEach(interval => {
-        const {project, top, bottom, slots} = interval;
-        const topY = time.boundaries[top];
-        const bottomY = time.boundaries[bottom];
-        const span = verticalPath(graph, 'vertical-span', index);
-        span.dataset.project = project.id;
-        const card = verticalProject(project, interval, time.boundaries);
-        if (card.dataset.project === previousId) replacementNode = card;
+      const groups = verticalProjectGroups(list.filter(p => p.lane === index)).map(intervals => {
+        const frames = intervals.map(interval => {
+          const {project, top, bottom} = interval;
+          const span = verticalPath(graph, 'vertical-span', index);
+          span.dataset.project = project.id;
+          const card = verticalProject(project, interval, time.boundaries);
+          if (card.dataset.project === previousId) replacementNode = card;
+          lane.append(card);
+          return {card, span, interval, topY: time.boundaries[top], bottomY: time.boundaries[bottom]};
+        });
+        const slots = intervals[0].slots;
         maxSlots = Math.max(maxSlots, slots);
-        frames.push({card, span, interval, topY, bottomY});
-        lane.append(card);
+        const spine = slots === 1 ? frames[0].span : verticalPath(graph, 'vertical-trunk', index);
+        return {frames, slots, spine, top: frames[0].topY, bottom: Math.max(...frames.map(frame => frame.bottomY))};
       });
-      tracks.push({frames, idle: verticalPath(graph, 'vertical-trunk', index)});
+      tracks.push({groups, frames: groups.flatMap(group => group.frames), idle: verticalPath(graph, 'vertical-trunk', index)});
       plot.append(lane);
     });
     if (maxSlots > 2) chart.style.setProperty('--min-lane-width', maxSlots * 145 + 'px');
@@ -496,15 +527,12 @@
     const width = plot.clientWidth - rulerWidth;
     const focusedTrack = tracks.findIndex(track => track.frames.some(frame => frame.card === selected));
     const focused = tracks[focusedTrack]?.frames.find(frame => frame.card === selected);
-    const siblings = focused ? tracks[focusedTrack].frames.filter(frame => frame !== focused) : [];
-    // Give overlapping siblings their own branches within the space beside the open frame.
-    const sideSlots = new Map(verticalIntervals(siblings.map(frame => frame.interval.project))
-      .map(interval => [interval.project.id, interval]));
-    const contextCount = tracks.length - 1 + Number(siblings.length > 0);
+    const hasSiblings = focused && tracks[focusedTrack].frames.length > 1;
+    const contextCount = tracks.length - 1 + Number(Boolean(hasSiblings));
     const ratio = tracks.length === 1 ? 0.84 : 2 / 3;
     const focus = contextCount ? Math.min(width * ratio, Math.max(1, visible - 8)) : width;
     const context = contextCount ? (width - focus) / contextCount : 0;
-    const sideWidth = siblings.length ? context : 0;
+    const sideWidth = hasSiblings ? context : 0;
     const sideFirst = focused?.interval.x > 50;
     const columns = tracks.map((_, i) => {
       if (!focused) return width / tracks.length;
@@ -512,21 +540,33 @@
     });
     const positions = [];
     let offset = 0;
-    tracks.forEach(({frames}, i) => {
-      frames.forEach(frame => {
-        let slot = columns[i] / frame.interval.slots;
-        let center = columns[i] * frame.interval.x / 100;
-        if (frame === focused) {
-          slot = focus;
-          center = (sideFirst ? sideWidth : 0) + focus / 2;
+    tracks.forEach(({groups}, i) => {
+      groups.forEach(group => {
+        // Keep each slot on its original side of the spine as a project opens.
+        const opening = group.frames.includes(focused);
+        let slotWidth = columns[i] / group.slots;
+        let left = offset;
+        if (opening) {
+          slotWidth = group.slots > 1 ? sideWidth / (group.slots - 1) : focus;
         } else if (i === focusedTrack) {
-          const assignment = sideSlots.get(frame.interval.project.id);
-          slot = sideWidth / assignment.slots;
-          center = (sideFirst ? 0 : focus) + sideWidth * assignment.x / 100;
+          slotWidth = sideWidth / group.slots;
+          if (!sideFirst) left += focus;
         }
-        const gutter = frame.interval.slots > 1 && columns[i] <= 326 ? 8 : 12;
-        const cardWidth = slot - Math.min(gutter, slot * 0.15);
-        positions.push({frame, column: i, center: offset + center, width: frame === focused ? cardWidth : Math.min(270, cardWidth)});
+        group.frames.forEach(frame => {
+          const slot = frame.interval.slot;
+          const slotSize = opening && slot === focused.interval.slot ? focus : slotWidth;
+          const shift = opening && slot > focused.interval.slot ? focus - slotWidth : 0;
+          const gutter = group.slots > 1 ? 16 : 12;
+          const cardWidth = slotSize - Math.min(gutter, slotSize * 0.15);
+          const width = frame === focused ? cardWidth : Math.min(270, cardWidth);
+          let center = left + slot * slotWidth + shift + slotSize / 2;
+          // Align capped cards to the inside of their slot so every pair keeps the same gutter.
+          if (group.slots > 1) {
+            const inward = slot < Math.ceil(group.slots / 2) ? 1 : -1;
+            center += inward * (cardWidth - width) / 2;
+          }
+          positions.push({frame, column: i, center, width});
+        });
       });
       offset += columns[i];
     });
@@ -544,14 +584,14 @@
     });
     geometry.positions.forEach(({frame, column, center, width}) => {
       frame.center = center;
+      frame.width = width;
       frame.card.style.setProperty('--branch-x', (center - offsets[column]) + 'px');
       frame.card.style.setProperty('--frame-width', width + 'px');
     });
     // SVG and cards now share the same pixel positions, including during a focus transition.
-    layout.tracks.forEach(({frames, idle}, i) => {
+    layout.tracks.forEach((track, i) => {
       const restingX = plotWidth / 2 + (i - (layout.tracks.length - 1) / 2) * 14;
-      idle.setAttribute('transform', `translate(${restingX} 0)`);
-      frames.forEach(frame => frame.span.setAttribute('d', branchPath(frame, restingX)));
+      drawVerticalTrack(track, restingX);
     });
   }
 
