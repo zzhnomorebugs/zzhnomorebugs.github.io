@@ -263,7 +263,8 @@
 .vertical-project__content {
   position: absolute;
   inset-inline: -1px;
-  top: calc((100% - var(--vertical-label-height) - var(--vertical-thumbnail-height)) / 2 - 1px);
+  // The marker is at the toggle's top edge, inside the frame and content borders.
+  top: calc(var(--vertical-port-offset) - 2px);
   border: 1px solid color-mix(in srgb, var(--topic-color) 28%, var(--global-border-color));
   border-radius: inherit;
   background: var(--global-bg-color);
@@ -271,8 +272,8 @@
   transition: border-color var(--vertical-motion), box-shadow var(--vertical-motion);
 }
 .vertical-project {
+  --vertical-period-tint: 10%;
   --vertical-label-height: 68px;
-  --vertical-thumbnail-height: 64px;
   --vertical-image-height: var(--vertical-thumbnail-height);
   position: absolute;
   z-index: 1;
@@ -286,7 +287,9 @@
   transform: translateX(-50%);
   border: 1px solid color-mix(in srgb, var(--topic-color) 35%, var(--global-border-color));
   border-radius: 8px;
-  background: color-mix(in srgb, var(--topic-color) 4%, transparent);
+  background: color-mix(in srgb, var(--topic-color) var(--vertical-period-tint), transparent);
+  // Change the ink beneath this period only. The labels and figures paint above it.
+  backdrop-filter: var(--timeline-period-filter, brightness(.91) contrast(1.2));
   cursor: pointer;
   scroll-margin-top: calc(#{$masthead-height} + 12px);
   transition: border-color var(--vertical-motion), background-color var(--vertical-motion),
@@ -299,10 +302,10 @@
   }
 }
 .vertical-project--expanded {
+  --vertical-period-tint: 14%;
   --vertical-image-height: var(--vertical-open-image-height, clamp(112px, 68cqw, 210px));
   z-index: 4;
   border-color: color-mix(in srgb, var(--topic-color) 70%, var(--global-border-color));
-  background: color-mix(in srgb, var(--topic-color) 7%, transparent);
   transition-delay: 0s;
 
   &:focus-within { z-index: 5; }
@@ -404,7 +407,7 @@
   width: 100%;
   height: var(--vertical-image-height);
   margin: 0;
-  padding: 4px 6px;
+  padding: 4px 2px;
   border-top: 1px solid var(--global-border-color);
   border-radius: 0 0 7px 7px;
   background: #fff;
@@ -414,7 +417,6 @@
 .vertical-project--expanded .vertical-project__image { border-radius: 0; }
 .vertical-project--short {
   --vertical-label-height: 42px;
-  --vertical-thumbnail-height: 0px;
   .vertical-project__toggle {
     grid-template-rows: var(--vertical-label-height);
     padding-bottom: 0;
@@ -471,8 +473,6 @@
   }
 }
 .vertical-project--compact:not(.vertical-project--expanded) {
-  --vertical-image-height: max(0px, min(44px, var(--vertical-thumbnail-height)));
-
   .vertical-project__label { padding-inline: 5px; }
   .vertical-project__name {
     -webkit-line-clamp: 3;

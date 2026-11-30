@@ -69,15 +69,6 @@
       {% assign img_url = image_path | prepend: '/images/' | relative_url %}
     {% endif %}
   {% endif %}
-  {% assign thumbnail_path = project.thumbnail | default: pub.highlight_image %}
-  {% assign thumbnail_url = img_url %}
-  {% if thumbnail_path %}
-    {% if thumbnail_path contains '://' %}
-      {% assign thumbnail_url = thumbnail_path %}
-    {% else %}
-      {% assign thumbnail_url = thumbnail_path | prepend: '/images/' | relative_url %}
-    {% endif %}
-  {% endif %}
   {% assign short_title = project.short_title | default: project.name %}
   {% if is_zh %}{% assign short_title = project.short_title_zh | default: short_title %}{% endif %}
   {% assign summary = pub.tldr | default: pub.excerpt %}
@@ -101,7 +92,6 @@
     "end": {{ project.end | jsonify }},
     "url": {{ pub_url | jsonify }},
     "image": {{ img_url | jsonify }},
-    "thumbnail": {{ thumbnail_url | jsonify }},
     "summary": {{ summary | markdownify | strip_html | strip | jsonify | replace: '<', '\u003c' }},
     "paper": {{ pub.paperurl | jsonify }},
     "arxiv": {{ pub.arxivurl | jsonify }},

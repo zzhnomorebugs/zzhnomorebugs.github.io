@@ -94,8 +94,8 @@
     el.addEventListener('click', () => showDetails(p, el));
     return el;
   }
-  function projectImage(p, className, image = p.image) {
-    const url = safeUrl(image);
+  function projectImage(p, className) {
+    const url = safeUrl(p.image);
     if (!url) return null;
     const img = node('img', className);
     img.src = url;
@@ -257,11 +257,9 @@
       toggle.click();
     });
 
-    const preview = projectImage(p, 'vertical-project__image', p.thumbnail || p.image);
+    const preview = projectImage(p, 'vertical-project__image');
     if (preview) {
       preview.alt = '';
-      const fullImage = safeUrl(p.image);
-      if (fullImage && fullImage !== preview.src) preview.dataset.fullImage = fullImage;
       toggle.append(preview);
     }
     const label = node('span', 'vertical-project__label');
@@ -398,7 +396,9 @@
 
   function prepareVerticalTrack({frames, groups, idle}, height) {
     frames.forEach(frame => {
-      frame.portY = frame.topY + frame.card.firstElementChild.offsetTop + 1;
+      frame.labelHeight = parseFloat(getComputedStyle(frame.card).getPropertyValue('--vertical-label-height'));
+      frame.hasThumbnailRow = !frame.card.classList.contains('vertical-project--short') &&
+        Boolean(frame.card.querySelector('.vertical-project__image'));
     });
 
     const gaps = [];
@@ -406,19 +406,11 @@
     groups.forEach(group => {
       if (group.top > end) gaps.push(`M 0 ${end} V ${group.top}`);
       end = group.bottom;
-      const parallel = group.slots > 1;
-      if (parallel) {
+      if (group.slots > 1) {
         const divider = Math.ceil(group.slots / 2);
         group.left = group.frames.find(frame => frame.interval.slot === divider - 1);
         group.right = group.frames.find(frame => frame.interval.slot === divider);
       }
-      // Reserve room above the first marker for a short branch in a parallel group.
-      const firstPort = Math.min(...group.frames.map(frame => frame.portY));
-      const entryRoom = Math.max(0, firstPort - group.top - 4);
-      group.straightTop = group.top + Math.min(72, parallel ? entryRoom / 2 : entryRoom);
-      const exitRoom = Math.min(...group.frames.map(frame =>
-        group.bottom - frame.bottomY + frame.portY - frame.topY - 4));
-      group.straightBottom = group.bottom - Math.min(72, Math.max(0, exitRoom));
     });
     if (end < height) gaps.push(`M 0 ${end} V ${height}`);
     idle.setAttribute('d', gaps.join(' '));
@@ -433,6 +425,13 @@
   function drawVerticalTrack({groups, idle}, restingX) {
     idle.setAttribute('transform', `translate(${restingX} 0)`);
     groups.forEach((group, i) => {
+      // Leave space for the branch above each card's current marker.
+      const firstPort = Math.min(...group.frames.map(frame => frame.portY));
+      const entryRoom = Math.max(0, firstPort - group.top - 4);
+      group.straightTop = group.top + Math.min(72, group.slots > 1 ? entryRoom / 2 : entryRoom);
+      const exitRoom = Math.min(...group.frames.map(frame =>
+        group.bottom - frame.bottomY + frame.portY - frame.topY - 4));
+      group.straightBottom = group.bottom - Math.min(72, Math.max(0, exitRoom));
       if (group.slots === 1) group.axis = group.frames[0].center;
       else {
         const leftEdge = group.left.center + group.left.width / 2;
@@ -565,7 +564,12 @@
             const inward = slot < Math.ceil(group.slots / 2) ? 1 : -1;
             center += inward * (cardWidth - width) / 2;
           }
-          positions.push({frame, column: i, center, width});
+          const compact = Boolean(focused && frame !== focused && width < 112);
+          const height = frame.bottomY - frame.topY;
+          const thumbnailHeight = frame.hasThumbnailRow
+            ? Math.max(0, Math.min(compact ? 44 : 150, width * 0.8, height * 0.45, height - frame.labelHeight - 26))
+            : 0;
+          positions.push({frame, column: i, center, width, thumbnailHeight, compact});
         });
       });
       offset += columns[i];
@@ -582,9 +586,12 @@
       plotWidth += width;
       return offset;
     });
-    geometry.positions.forEach(({frame, column, center, width}) => {
+    geometry.positions.forEach(({frame, column, center, width, thumbnailHeight}) => {
       frame.center = center;
       frame.width = width;
+      const portOffset = (frame.bottomY - frame.topY - frame.labelHeight - thumbnailHeight) / 2;
+      frame.portY = frame.topY + portOffset;
+      frame.card.style.setProperty('--vertical-port-offset', portOffset + 'px');
       frame.card.style.setProperty('--branch-x', (center - offsets[column]) + 'px');
       frame.card.style.setProperty('--frame-width', width + 'px');
     });
@@ -604,11 +611,13 @@
     layout.chart.querySelectorAll('.vertical-chart__topic').forEach((heading, i) => {
       heading.classList.toggle('vertical-chart__topic--focused', layout.tracks[i].frames.some(frame => frame.card === selected));
     });
-    target.positions.forEach(({frame, width}) => {
+    target.positions.forEach(({frame, width, thumbnailHeight, compact}) => {
       frame.span.classList.toggle('vertical-span--focused', frame.card === selected);
-      frame.card.classList.toggle('vertical-project--compact', Boolean(selected && frame.card !== selected && width < 112));
+      frame.card.classList.toggle('vertical-project--compact', compact);
+      frame.card.style.setProperty('--vertical-thumbnail-height', thumbnailHeight + 'px');
       if (frame.card === selected) {
-        frame.card.style.setProperty('--vertical-open-image-height', Math.max(132, Math.min(380, width * 0.52)) + 'px');
+        const openHeight = Math.max(132, thumbnailHeight, Math.min(380, width * 0.52));
+        frame.card.style.setProperty('--vertical-open-image-height', openHeight + 'px');
       }
     });
     const startScroll = verticalScroll.scrollLeft;
@@ -647,7 +656,8 @@
         columns: target.columns.map((width, i) => interpolate(initial.columns[i], width)),
         positions: target.positions.map((position, i) => ({...position,
           center: interpolate(initial.positions[i].center, position.center),
-          width: interpolate(initial.positions[i].width, position.width)})),
+          width: interpolate(initial.positions[i].width, position.width),
+          thumbnailHeight: interpolate(initial.positions[i].thumbnailHeight, position.thumbnailHeight)})),
       });
       if (startScroll !== endScroll) verticalScroll.scrollLeft = interpolate(startScroll, endScroll);
       if (t < 1) layout.animation = requestAnimationFrame(step);
@@ -670,15 +680,6 @@
     const details = card.querySelector('.vertical-project__details');
     details.setAttribute('aria-hidden', String(!open));
     details.inert = !open;
-    const image = open ? card.querySelector('.vertical-project__image') : null;
-    if (image?.dataset.fullImage) {
-      const full = new Image();
-      full.addEventListener('load', () => {
-        image.src = full.src;
-        delete image.dataset.fullImage;
-      }, {once: true});
-      full.src = image.dataset.fullImage;
-    }
   }
 
   function setExpandedNode(next, animate = true) {
