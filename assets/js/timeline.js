@@ -7,12 +7,12 @@
     present: '至今', period: '研究周期', publication: '论文 / 发表年份', ongoing: '进行中',
     details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目',
     now: '现在', months: '个月', count: '个项目',
-    project: '项目', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。'
+    project: '项目', year: '年份', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。'
   } : {
     present: 'Present', period: 'Research period', publication: 'Publication / year', ongoing: 'Ongoing',
     details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry',
     now: 'Now', months: 'mo', count: 'projects',
-    project: 'Project', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.'
+    project: 'Project', year: 'Year', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.'
   };
   function read(id) { return JSON.parse(document.getElementById(id).textContent); }
   function month(value) {
@@ -50,17 +50,24 @@
   const totalMonths = last - first + 1;
   const journey = document.getElementById('timeline-journey');
   const gantt = document.getElementById('timeline-gantt');
+  const vertical = document.getElementById('timeline-vertical');
   const journeyContent = document.getElementById('timeline-journey-content');
   const ganttScroll = document.getElementById('timeline-gantt-scroll');
+  const verticalScroll = document.getElementById('timeline-vertical-scroll');
+  const verticalLayout = vertical.querySelector('.vertical-layout');
+  const verticalDetails = document.getElementById('timeline-vertical-details');
+  const verticalDetailBody = verticalDetails.querySelector('.vertical-details__body');
   const dialog = document.getElementById('timeline-details');
   const detailContent = document.getElementById('timeline-detail-content');
   const params = new URLSearchParams(location.search);
-  let view = params.get('view') === 'gantt' ? 'gantt' : 'journey';
+  const requestedView = params.get('view');
+  let view = ['gantt', 'vertical'].includes(requestedView) ? requestedView : 'journey';
   let topic = params.get('topic') || 'all';
   // Molecular projects used lane 3 before merging with retrosynthesis in lane 0.
   if (topic === '3') topic = '0';
   if (!columns.some((_, i) => String(i) === topic)) topic = 'all';
   let opener = null;
+  let verticalSelection = null;
 
   function period(p) { return dateLabel(p.startIndex) + ' – ' + (p.end ? dateLabel(p.endIndex) : words.present); }
   function publication(p, compact) {
@@ -217,6 +224,114 @@
     ganttScroll.append(chart);
   }
 
+  function renderVertical(list) {
+    const lanes = columns.map((column, index) => ({column, index, projects: list.filter(p => p.lane === index)}))
+      .filter(lane => lane.projects.length);
+    const chart = node('div', 'vertical-chart');
+    chart.style.setProperty('--months', totalMonths);
+    chart.style.setProperty('--lanes', lanes.length);
+    const header = node('div', 'vertical-chart__head');
+    header.append(node('span', 'vertical-chart__date', words.year));
+    const plot = node('div', 'vertical-chart__plot');
+    const guides = node('div', 'vertical-guides');
+    const ticks = node('div', 'vertical-ticks');
+    guides.setAttribute('aria-hidden', 'true');
+    ticks.setAttribute('aria-hidden', 'true');
+    for (let index = last; index >= first; index--) {
+      const row = last - index + 1;
+      const yearStart = index === last || index % 12 === 11;
+      if (yearStart || index % 3 === 2) {
+        const line = node('span', yearStart ? 'vertical-guide vertical-guide--year' : 'vertical-guide');
+        line.style.gridRow = row;
+        guides.append(line);
+      }
+      if (yearStart) {
+        const tick = node('span', 'vertical-tick', Math.floor(index / 12));
+        tick.style.gridRow = row;
+        ticks.append(tick);
+      }
+    }
+    plot.append(guides, ticks);
+    lanes.forEach(({column, index, projects: laneProjects}) => {
+      const heading = color(node('h3', 'vertical-chart__topic', column.label), index);
+      heading.id = 'timeline-vertical-topic-' + index;
+      header.append(heading);
+      const track = color(node('div', 'vertical-lane'), index);
+      track.setAttribute('role', 'group');
+      track.setAttribute('aria-labelledby', heading.id);
+      const trackStarts = [];
+      laneProjects.forEach(p => {
+        // The list runs newest first. A track is available once its inclusive dates end above this project.
+        const openTrack = trackStarts.findIndex(start => start > p.endIndex);
+        const trackIndex = openTrack === -1 ? trackStarts.length : openTrack;
+        trackStarts[trackIndex] = p.startIndex;
+        const duration = p.endIndex - p.startIndex + 1;
+        const durationLabel = duration + ' ' + words.months;
+        const button = node('button', 'vertical-project');
+        button.type = 'button';
+        button.dataset.project = p.id;
+        button.setAttribute('aria-controls', verticalDetails.id);
+        button.setAttribute('aria-label', p.name + ', ' + period(p) + ', ' + durationLabel);
+        button.title = p.name + '\n' + period(p) + ' · ' + durationLabel;
+        button.style.gridRow = `${last - p.endIndex + 1} / span ${duration}`;
+        button.style.gridColumn = trackIndex + 1;
+        if (duration <= 2) button.classList.add('vertical-project--short');
+        if (duration === 1) button.classList.add('vertical-project--single');
+        if (!p.end) button.classList.add('vertical-project--ongoing');
+        button.append(node('strong', 'vertical-project__name', p.name),
+          node('span', 'vertical-project__duration', durationLabel), node('span', 'vertical-project__period', period(p)));
+        button.addEventListener('click', () => {
+          const title = setVerticalSelection(p === verticalSelection ? null : p);
+          if (title) {
+            title.focus({preventScroll: true});
+            const stacked = verticalDetails.offsetTop > verticalScroll.offsetTop;
+            if (stacked) verticalDetails.scrollIntoView({block: 'start'});
+            else title.scrollIntoView({block: 'nearest', inline: 'nearest'});
+          }
+        });
+        track.append(button);
+      });
+      track.style.setProperty('--tracks', trackStarts.length);
+      plot.append(track);
+    });
+    chart.append(header, plot);
+    verticalScroll.replaceChildren(chart);
+    setVerticalSelection(list.includes(verticalSelection) ? verticalSelection : null);
+  }
+
+  function setVerticalSelection(project) {
+    verticalSelection = project;
+    verticalLayout.classList.toggle('vertical-layout--focused', Boolean(project));
+    verticalScroll.querySelectorAll('.vertical-project').forEach(button => {
+      const selected = project !== null && button.dataset.project === String(project.id);
+      button.setAttribute('aria-expanded', String(selected));
+      button.classList.toggle('vertical-project--compact', project !== null && !selected);
+    });
+    verticalDetails.hidden = project === null;
+    if (!project) {
+      verticalDetailBody.replaceChildren();
+      return;
+    }
+    color(verticalDetails, project.lane);
+    const title = renderDetails(project, verticalDetailBody, 'vertical-detail-title', {summaryFirst: true});
+    title.tabIndex = -1;
+    verticalDetails.scrollTop = 0;
+    return title;
+  }
+
+  function closeVerticalDetails() {
+    const button = verticalScroll.querySelector('[aria-expanded="true"]');
+    setVerticalSelection(null);
+    if (button) button.focus();
+  }
+  verticalDetails.querySelector('.vertical-details__close').addEventListener('click', closeVerticalDetails);
+  vertical.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && verticalSelection) {
+      event.preventDefault();
+      closeVerticalDetails();
+    }
+  });
+
   function addLink(parent, label, value) {
     const url = safeUrl(value);
     if (!url) return;
@@ -226,17 +341,17 @@
     a.rel = 'noopener noreferrer';
     parent.append(a);
   }
-  function showDetails(p, button) {
-    opener = button;
-    detailContent.replaceChildren();
-    color(dialog, p.lane);
-    detailContent.append(node('p', 'timeline-details__topic', columns[p.lane].label));
+  function renderDetails(p, content, titleId, {summaryFirst = false} = {}) {
+    content.replaceChildren();
+    content.append(node('p', 'timeline-details__topic', columns[p.lane].label));
     const heading = node('h2', '', p.title);
-    heading.id = 'timeline-detail-title';
-    detailContent.append(heading);
+    heading.id = titleId;
+    content.append(heading);
     const facts = node('dl', 'timeline-details__facts');
     facts.append(node('dt', '', words.period), node('dd', '', period(p)), node('dt', '', words.publication), node('dd', '', publication(p)));
-    detailContent.append(facts);
+    content.append(facts);
+    const summary = node('p', 'timeline-details__summary', p.summary || words.missing);
+    if (summaryFirst) content.append(summary);
     if (safeUrl(p.image)) {
       const figure = node('figure', 'timeline-details__figure');
       const img = node('img');
@@ -247,16 +362,22 @@
       const caption = node('figcaption');
       addLink(caption, words.openImage, p.image);
       figure.append(caption);
-      detailContent.append(figure);
+      content.append(figure);
     }
-    detailContent.append(node('p', 'timeline-details__summary', p.summary || words.missing));
+    if (!summaryFirst) content.append(summary);
     const links = node('div', 'timeline-details__links');
     addLink(links, 'arXiv', p.arxiv);
     addLink(links, words.paper, p.paper);
     addLink(links, words.code, p.code);
     addLink(links, words.poster, p.poster);
     addLink(links, words.record, p.url);
-    detailContent.append(links);
+    content.append(links);
+    return heading;
+  }
+  function showDetails(p, button) {
+    opener = button;
+    color(dialog, p.lane);
+    renderDetails(p, detailContent, 'timeline-detail-title');
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -279,8 +400,10 @@
     const list = projects.filter(p => topic === 'all' || String(p.lane) === topic);
     renderJourney(list);
     renderGantt(list);
+    if (view === 'vertical') renderVertical(list);
     journey.hidden = view !== 'journey';
     gantt.hidden = view !== 'gantt';
+    vertical.hidden = view !== 'vertical';
     // Open the scrollable chart at the most recent months on narrow screens.
     if (view === 'gantt') ganttScroll.scrollLeft = ganttScroll.scrollWidth - ganttScroll.clientWidth;
     root.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
