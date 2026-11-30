@@ -339,8 +339,8 @@ b, i, strong, em, blockquote, p, q, span, figure, img, h1, h2, header, input, a,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  // Walkthroughs and explicitly enabled timeline cards have their own motion controls.
-  :not(:where([data-project-animation], [data-project-animation] *, [data-card-motion='on'] .vertical-chart, [data-card-motion='on'] .vertical-chart *)) {
+  // Keep project walkthroughs and timeline card transitions visible in both motion modes.
+  :not(:where([data-project-animation], [data-project-animation] *, .vertical-chart, .vertical-chart *)) {
     &, &::before, &::after {
       animation: none !important;
       transition: none !important;

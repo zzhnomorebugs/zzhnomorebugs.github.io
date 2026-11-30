@@ -66,43 +66,6 @@
   let opener = null;
   let expandedNode = null;
   let verticalLayout = null;
-  const motionSelect = document.getElementById('timeline-motion');
-  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const motionKey = 'timeline-card-motion';
-
-  function applyMotionSetting() {
-    const systemOn = !systemMotion.matches;
-    motionSelect.options[0].textContent = zh
-      ? '跟随系统（' + (systemOn ? '开' : '关') + '）'
-      : 'System (' + (systemOn ? 'on' : 'off') + ')';
-    const on = motionSelect.value === 'system' ? systemOn : motionSelect.value === 'on';
-    verticalScroll.dataset.cardMotion = on ? 'on' : 'off';
-    if (!on && verticalLayout?.motion) reflowVertical(expandedNode, expandedNode, false);
-  }
-
-  function saveMotionSetting() {
-    try {
-      if (motionSelect.value === 'system') localStorage.removeItem(motionKey);
-      else localStorage.setItem(motionKey, motionSelect.value);
-    } catch (_) { /* The control still works when browser storage is unavailable. */ }
-  }
-
-  const requestedMotion = params.get('motion');
-  if (['system', 'on', 'off'].includes(requestedMotion)) {
-    motionSelect.value = requestedMotion;
-    saveMotionSetting();
-  } else {
-    try { motionSelect.value = localStorage.getItem(motionKey) || 'system'; } catch (_) { /* Use the system setting. */ }
-    if (!motionSelect.value) motionSelect.value = 'system';
-  }
-  applyMotionSetting();
-  systemMotion.addEventListener('change', applyMotionSetting);
-  motionSelect.addEventListener('change', () => {
-    applyMotionSetting();
-    saveMotionSetting();
-    syncLocation();
-  });
-
   const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: content}]) => {
     if (!content.isConnected) return;
     const plot = content.closest('.vertical-chart__plot');
@@ -616,7 +579,7 @@
     const previousMotion = layout.motion;
     layout.selected = selected;
     layout.motion = null;
-    if (!initial || !animate || verticalScroll.dataset.cardMotion === 'off') {
+    if (!initial || !animate) {
       applyVerticalGeometry(layout, target);
       verticalScroll.scrollLeft = endScroll;
       return;
@@ -696,7 +659,7 @@
     const masthead = document.querySelector('.masthead')?.offsetHeight || 0;
     if (top < masthead || top > window.innerHeight - 32) {
       window.scrollBy({top: top - masthead - 12,
-        behavior: systemMotion.matches || verticalScroll.dataset.cardMotion === 'off' ? 'instant' : 'smooth'});
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     }
   }
 
@@ -757,7 +720,7 @@
 
   function syncLocation() {
     const url = new URL(location.href);
-    // A shared motion link sets the local preference once, so later choices survive reloads.
+    // Remove the retired animation setting from bookmarked URLs.
     url.searchParams.delete('motion');
     url.searchParams.set('view', view);
     if (topic === 'all') url.searchParams.delete('topic'); else url.searchParams.set('topic', topic);
