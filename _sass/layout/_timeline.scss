@@ -132,7 +132,7 @@
 }
 .vertical-chart {
   --vertical-easing: cubic-bezier(.333333, 0, .666667, 1);
-  --vertical-duration: 1100ms;
+  --vertical-duration: 480ms;
   --vertical-motion: var(--vertical-duration) var(--vertical-easing);
   --vertical-layer-delay: var(--vertical-duration);
   min-width: calc(var(--vertical-ruler-width) + var(--lanes) * var(--min-lane-width, 276px));
@@ -557,9 +557,6 @@
   .journey-card { grid-template-columns: 144px minmax(0, 1fr); gap: 0 12px; padding: 0 12px 0 0; min-height: 122px; }
   .journey-card--no-image { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
   .journey-card__image { width: 144px; min-height: 120px; }
-}
-@media (max-width: 800px), (hover: none) and (pointer: coarse) {
-  .vertical-chart { --vertical-duration: 480ms; }
 }
 @media (max-width: 800px) {
   .journey-year { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; }
