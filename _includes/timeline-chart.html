@@ -10,9 +10,9 @@
 <div class="research-timeline" id="research-timeline">
   <div class="timeline-toolbar" hidden>
     <div class="timeline-switch" role="group" aria-label="{% if is_zh %}时间线视图{% else %}Timeline view{% endif %}">
-      <button type="button" data-view="journey" aria-pressed="true" aria-controls="timeline-journey">{% if is_zh %}研究脉络{% else %}Research journey{% endif %}</button>
+      <button type="button" data-view="vertical" aria-pressed="true" aria-controls="timeline-vertical">{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}</button>
+      <button type="button" data-view="journey" aria-pressed="false" aria-controls="timeline-journey">{% if is_zh %}研究脉络{% else %}Research journey{% endif %}</button>
       <button type="button" data-view="gantt" aria-pressed="false" aria-controls="timeline-gantt">{% if is_zh %}项目周期{% else %}Project durations{% endif %}</button>
-      <button type="button" data-view="vertical" aria-pressed="false" aria-controls="timeline-vertical">{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}</button>
     </div>
     <p class="timeline-count" id="timeline-count" role="status" aria-live="polite"></p>
   </div>
@@ -32,14 +32,8 @@
     <div class="timeline-gantt-scroll" id="timeline-gantt-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可横向滚动的项目周期图{% else %}Horizontally scrollable project duration chart{% endif %}" aria-describedby="timeline-gantt-note"></div>
   </section>
   <section id="timeline-vertical" aria-label="{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}" hidden>
-    <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}从近到远排列，时长按月计，含起止月。点击项目展开详情。窄屏可左右滑动查看各方向。{% else %}Newest dates at the top. Bar lengths count months from start through end. Select a project to expand its details. Scroll sideways on narrow screens.{% endif %}</p>
-    <div class="vertical-layout">
-      <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的三轨时间线{% else %}Scrollable three-track timeline{% endif %}" aria-describedby="timeline-vertical-note"></div>
-      <section class="vertical-details" id="timeline-vertical-details" aria-labelledby="vertical-detail-title" hidden>
-        <div class="vertical-details__top"><button type="button" class="vertical-details__close">{% if is_zh %}收起详情{% else %}Collapse details{% endif %}</button></div>
-        <div class="vertical-details__body"></div>
-      </section>
-    </div>
+    <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}项目按研究结束年份排列。点击节点展开，窄屏可左右滑动查看各方向。{% else %}Projects are grouped by the year they ended. Select a node to expand it. Scroll sideways on narrow screens.{% endif %}</p>
+    <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的三轨时间线{% else %}Scrollable three-track timeline{% endif %}" aria-describedby="timeline-vertical-note"></div>
   </section>
 
   <div id="timeline-fallback">
@@ -76,6 +70,17 @@
       {% assign img_url = image_path | prepend: '/images/' | relative_url %}
     {% endif %}
   {% endif %}
+  {% assign thumbnail_path = project.thumbnail | default: pub.highlight_image %}
+  {% assign thumbnail_url = img_url %}
+  {% if thumbnail_path %}
+    {% if thumbnail_path contains '://' %}
+      {% assign thumbnail_url = thumbnail_path %}
+    {% else %}
+      {% assign thumbnail_url = thumbnail_path | prepend: '/images/' | relative_url %}
+    {% endif %}
+  {% endif %}
+  {% assign short_title = project.short_title | default: project.name %}
+  {% if is_zh %}{% assign short_title = project.short_title_zh | default: short_title %}{% endif %}
   {% assign summary = pub.tldr | default: pub.excerpt %}
   {% assign venue_key = pub.venue | downcase %}
   {% assign venue_logo = nil %}
@@ -91,11 +96,13 @@
   {
     "id": {{ project.publication | default: forloop.index0 | jsonify }},
     "name": {{ project.name | jsonify | replace: '<', '\u003c' }},
+    "shortTitle": {{ short_title | jsonify | replace: '<', '\u003c' }},
     "title": {{ pub.title | default: project.name | jsonify | replace: '<', '\u003c' }},
     "start": {{ project.start | jsonify }},
     "end": {{ project.end | jsonify }},
     "url": {{ pub_url | jsonify }},
     "image": {{ img_url | jsonify }},
+    "thumbnail": {{ thumbnail_url | jsonify }},
     "summary": {{ summary | markdownify | strip_html | strip | jsonify | replace: '<', '\u003c' }},
     "paper": {{ pub.paperurl | jsonify }},
     "arxiv": {{ pub.arxivurl | jsonify }},

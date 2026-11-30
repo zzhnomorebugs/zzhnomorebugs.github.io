@@ -7,12 +7,12 @@
     present: '至今', period: '研究周期', publication: '论文 / 发表年份', ongoing: '进行中',
     details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目',
     now: '现在', months: '个月', count: '个项目',
-    project: '项目', year: '年份', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。'
+    project: '项目', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。', collapse: '收起详情'
   } : {
     present: 'Present', period: 'Research period', publication: 'Publication / year', ongoing: 'Ongoing',
     details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry',
     now: 'Now', months: 'mo', count: 'projects',
-    project: 'Project', year: 'Year', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.'
+    project: 'Project', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.', collapse: 'Collapse details'
   };
   function read(id) { return JSON.parse(document.getElementById(id).textContent); }
   function month(value) {
@@ -54,20 +54,17 @@
   const journeyContent = document.getElementById('timeline-journey-content');
   const ganttScroll = document.getElementById('timeline-gantt-scroll');
   const verticalScroll = document.getElementById('timeline-vertical-scroll');
-  const verticalLayout = vertical.querySelector('.vertical-layout');
-  const verticalDetails = document.getElementById('timeline-vertical-details');
-  const verticalDetailBody = verticalDetails.querySelector('.vertical-details__body');
   const dialog = document.getElementById('timeline-details');
   const detailContent = document.getElementById('timeline-detail-content');
   const params = new URLSearchParams(location.search);
   const requestedView = params.get('view');
-  let view = ['gantt', 'vertical'].includes(requestedView) ? requestedView : 'journey';
+  let view = ['gantt', 'journey'].includes(requestedView) ? requestedView : 'vertical';
   let topic = params.get('topic') || 'all';
   // Molecular projects used lane 3 before merging with retrosynthesis in lane 0.
   if (topic === '3') topic = '0';
   if (!columns.some((_, i) => String(i) === topic)) topic = 'all';
   let opener = null;
-  let verticalSelection = null;
+  let expandedNode = null;
 
   function period(p) { return dateLabel(p.startIndex) + ' – ' + (p.end ? dateLabel(p.endIndex) : words.present); }
   function publication(p, compact) {
@@ -86,8 +83,8 @@
     el.addEventListener('click', () => showDetails(p, el));
     return el;
   }
-  function projectImage(p, className) {
-    const url = safeUrl(p.image);
+  function projectImage(p, className, image = p.image) {
+    const url = safeUrl(image);
     if (!url) return null;
     const img = node('img', className);
     img.src = url;
@@ -224,111 +221,125 @@
     ganttScroll.append(chart);
   }
 
+  function verticalProject(p) {
+    const card = color(node('article', 'vertical-project'), p.lane);
+    card.dataset.project = p.id;
+    const toggle = node('button', 'vertical-project__toggle');
+    const details = node('div', 'vertical-project__details');
+    toggle.type = 'button';
+    toggle.id = 'vertical-project-' + p.id;
+    details.id = toggle.id + '-details';
+    toggle.setAttribute('aria-controls', details.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => setExpandedNode(expandedNode === card ? null : card));
+
+    const preview = projectImage(p, 'vertical-project__image', p.thumbnail || p.image);
+    if (preview) {
+      preview.alt = '';
+      toggle.append(preview);
+    }
+    const label = node('span', 'vertical-project__label');
+    const name = p.shortTitle || p.name;
+    const duration = p.endIndex - p.startIndex + 1;
+    label.append(node('strong', 'vertical-project__name', name),
+      node('span', 'vertical-project__period', period(p) + ' · ' + duration + ' ' + words.months));
+    const chevron = node('span', 'vertical-project__chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    toggle.append(label, chevron);
+
+    details.setAttribute('role', 'region');
+    details.setAttribute('aria-labelledby', toggle.id);
+    details.setAttribute('aria-hidden', 'true');
+    details.inert = true;
+    const clip = node('div', 'vertical-project__detail-clip');
+    const body = node('div', 'vertical-project__body');
+    if (p.title !== name) body.append(node('p', 'vertical-project__title', p.title));
+    if (p.venue || p.publicationYear) body.append(node('p', 'vertical-project__publication', publication(p, true)));
+    body.append(node('p', 'vertical-project__summary', p.summary || words.missing));
+    const links = publicationLinks(p);
+    addLink(links, words.openImage, p.image);
+    const close = node('button', 'vertical-project__close', words.collapse);
+    close.type = 'button';
+    close.addEventListener('click', closeExpandedNode);
+    body.append(links, close);
+    clip.append(body);
+    details.append(clip);
+    card.append(toggle, details);
+    return card;
+  }
+
   function renderVertical(list) {
-    const lanes = columns.map((column, index) => ({column, index, projects: list.filter(p => p.lane === index)}))
-      .filter(lane => lane.projects.length);
+    const lanes = columns.map((column, index) => ({column, index}))
+      .filter(lane => topic === 'all' || String(lane.index) === topic);
     const chart = node('div', 'vertical-chart');
-    chart.style.setProperty('--months', totalMonths);
     chart.style.setProperty('--lanes', lanes.length);
     const header = node('div', 'vertical-chart__head');
-    header.append(node('span', 'vertical-chart__date', words.year));
     const plot = node('div', 'vertical-chart__plot');
-    const guides = node('div', 'vertical-guides');
-    const ticks = node('div', 'vertical-ticks');
-    guides.setAttribute('aria-hidden', 'true');
-    ticks.setAttribute('aria-hidden', 'true');
-    for (let index = last; index >= first; index--) {
-      const row = last - index + 1;
-      const yearStart = index === last || index % 12 === 11;
-      if (yearStart || index % 3 === 2) {
-        const line = node('span', yearStart ? 'vertical-guide vertical-guide--year' : 'vertical-guide');
-        line.style.gridRow = row;
-        guides.append(line);
-      }
-      if (yearStart) {
-        const tick = node('span', 'vertical-tick', Math.floor(index / 12));
-        tick.style.gridRow = row;
-        ticks.append(tick);
-      }
-    }
-    plot.append(guides, ticks);
-    lanes.forEach(({column, index, projects: laneProjects}) => {
+    const rails = node('div', 'vertical-rails');
+    rails.setAttribute('aria-hidden', 'true');
+    lanes.forEach(({column, index}) => {
       const heading = color(node('h3', 'vertical-chart__topic', column.label), index);
       heading.id = 'timeline-vertical-topic-' + index;
       header.append(heading);
-      const track = color(node('div', 'vertical-lane'), index);
-      track.setAttribute('role', 'group');
-      track.setAttribute('aria-labelledby', heading.id);
-      const trackStarts = [];
-      laneProjects.forEach(p => {
-        // The list runs newest first. A track is available once its inclusive dates end above this project.
-        const openTrack = trackStarts.findIndex(start => start > p.endIndex);
-        const trackIndex = openTrack === -1 ? trackStarts.length : openTrack;
-        trackStarts[trackIndex] = p.startIndex;
-        const duration = p.endIndex - p.startIndex + 1;
-        const durationLabel = duration + ' ' + words.months;
-        const button = node('button', 'vertical-project');
-        button.type = 'button';
-        button.dataset.project = p.id;
-        button.setAttribute('aria-controls', verticalDetails.id);
-        button.setAttribute('aria-label', p.name + ', ' + period(p) + ', ' + durationLabel);
-        button.title = p.name + '\n' + period(p) + ' · ' + durationLabel;
-        button.style.gridRow = `${last - p.endIndex + 1} / span ${duration}`;
-        button.style.gridColumn = trackIndex + 1;
-        if (duration <= 2) button.classList.add('vertical-project--short');
-        if (duration === 1) button.classList.add('vertical-project--single');
-        if (!p.end) button.classList.add('vertical-project--ongoing');
-        button.append(node('strong', 'vertical-project__name', p.name),
-          node('span', 'vertical-project__duration', durationLabel), node('span', 'vertical-project__period', period(p)));
-        button.addEventListener('click', () => {
-          const title = setVerticalSelection(p === verticalSelection ? null : p);
-          if (title) {
-            title.focus({preventScroll: true});
-            const stacked = verticalDetails.offsetTop > verticalScroll.offsetTop;
-            if (stacked) verticalDetails.scrollIntoView({block: 'start'});
-            else title.scrollIntoView({block: 'nearest', inline: 'nearest'});
-          }
+      rails.append(color(node('div', 'vertical-rail'), index));
+    });
+    plot.append(rails);
+
+    const previousId = expandedNode?.dataset.project;
+    let replacementNode = null;
+    const years = [...new Set(list.map(p => Math.floor(p.endIndex / 12)))];
+    years.forEach(year => {
+      const heading = node('h2', 'vertical-year', year);
+      heading.id = 'timeline-vertical-year-' + year;
+      const row = node('div', 'vertical-row');
+      const matches = list.filter(p => Math.floor(p.endIndex / 12) === year);
+      lanes.forEach(({index}) => {
+        const lane = node('div', 'vertical-lane');
+        const laneProjects = matches.filter(p => p.lane === index);
+        if (laneProjects.length) {
+          lane.setAttribute('role', 'group');
+          lane.setAttribute('aria-labelledby', heading.id + ' timeline-vertical-topic-' + index);
+        }
+        laneProjects.forEach(p => {
+          const card = verticalProject(p);
+          if (card.dataset.project === previousId) replacementNode = card;
+          lane.append(card);
         });
-        track.append(button);
+        row.append(lane);
       });
-      track.style.setProperty('--tracks', trackStarts.length);
-      plot.append(track);
+      plot.append(heading, row);
     });
     chart.append(header, plot);
     verticalScroll.replaceChildren(chart);
-    setVerticalSelection(list.includes(verticalSelection) ? verticalSelection : null);
+    expandedNode = null;
+    if (replacementNode) setExpandedNode(replacementNode);
   }
 
-  function setVerticalSelection(project) {
-    verticalSelection = project;
-    verticalLayout.classList.toggle('vertical-layout--focused', Boolean(project));
-    verticalScroll.querySelectorAll('.vertical-project').forEach(button => {
-      const selected = project !== null && button.dataset.project === String(project.id);
-      button.setAttribute('aria-expanded', String(selected));
-      button.classList.toggle('vertical-project--compact', project !== null && !selected);
-    });
-    verticalDetails.hidden = project === null;
-    if (!project) {
-      verticalDetailBody.replaceChildren();
-      return;
-    }
-    color(verticalDetails, project.lane);
-    const title = renderDetails(project, verticalDetailBody, 'vertical-detail-title', {summaryFirst: true});
-    title.tabIndex = -1;
-    verticalDetails.scrollTop = 0;
-    return title;
+  function updateNodeExpansion(card, open) {
+    card.classList.toggle('vertical-project--expanded', open);
+    card.querySelector('.vertical-project__toggle').setAttribute('aria-expanded', String(open));
+    const details = card.querySelector('.vertical-project__details');
+    details.setAttribute('aria-hidden', String(!open));
+    details.inert = !open;
   }
 
-  function closeVerticalDetails() {
-    const button = verticalScroll.querySelector('[aria-expanded="true"]');
-    setVerticalSelection(null);
-    if (button) button.focus();
+  function setExpandedNode(next) {
+    if (expandedNode) updateNodeExpansion(expandedNode, false);
+    expandedNode = next;
+    if (next) updateNodeExpansion(next, true);
+    verticalScroll.firstElementChild.classList.toggle('vertical-chart--focused', Boolean(next));
   }
-  verticalDetails.querySelector('.vertical-details__close').addEventListener('click', closeVerticalDetails);
+
+  function closeExpandedNode() {
+    if (!expandedNode) return;
+    expandedNode.querySelector('.vertical-project__toggle').focus();
+    setExpandedNode(null);
+  }
+
   vertical.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && verticalSelection) {
+    if (event.key === 'Escape' && expandedNode) {
       event.preventDefault();
-      closeVerticalDetails();
+      closeExpandedNode();
     }
   });
 
@@ -341,17 +352,26 @@
     a.rel = 'noopener noreferrer';
     parent.append(a);
   }
-  function renderDetails(p, content, titleId, {summaryFirst = false} = {}) {
-    content.replaceChildren();
-    content.append(node('p', 'timeline-details__topic', columns[p.lane].label));
+  function publicationLinks(p) {
+    const links = node('div', 'timeline-details__links');
+    addLink(links, 'arXiv', p.arxiv);
+    addLink(links, words.paper, p.paper);
+    addLink(links, words.code, p.code);
+    addLink(links, words.poster, p.poster);
+    addLink(links, words.record, p.url);
+    return links;
+  }
+  function showDetails(p, button) {
+    opener = button;
+    color(dialog, p.lane);
+    detailContent.replaceChildren();
+    detailContent.append(node('p', 'timeline-details__topic', columns[p.lane].label));
     const heading = node('h2', '', p.title);
-    heading.id = titleId;
-    content.append(heading);
+    heading.id = 'timeline-detail-title';
+    detailContent.append(heading);
     const facts = node('dl', 'timeline-details__facts');
     facts.append(node('dt', '', words.period), node('dd', '', period(p)), node('dt', '', words.publication), node('dd', '', publication(p)));
-    content.append(facts);
-    const summary = node('p', 'timeline-details__summary', p.summary || words.missing);
-    if (summaryFirst) content.append(summary);
+    detailContent.append(facts);
     if (safeUrl(p.image)) {
       const figure = node('figure', 'timeline-details__figure');
       const img = node('img');
@@ -362,22 +382,9 @@
       const caption = node('figcaption');
       addLink(caption, words.openImage, p.image);
       figure.append(caption);
-      content.append(figure);
+      detailContent.append(figure);
     }
-    if (!summaryFirst) content.append(summary);
-    const links = node('div', 'timeline-details__links');
-    addLink(links, 'arXiv', p.arxiv);
-    addLink(links, words.paper, p.paper);
-    addLink(links, words.code, p.code);
-    addLink(links, words.poster, p.poster);
-    addLink(links, words.record, p.url);
-    content.append(links);
-    return heading;
-  }
-  function showDetails(p, button) {
-    opener = button;
-    color(dialog, p.lane);
-    renderDetails(p, detailContent, 'timeline-detail-title');
+    detailContent.append(node('p', 'timeline-details__summary', p.summary || words.missing), publicationLinks(p));
     dialog.showModal();
     dialog.scrollTop = 0;
   }

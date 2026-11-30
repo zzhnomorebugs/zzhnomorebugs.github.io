@@ -43,12 +43,18 @@ columns:
 
 projects:
   - name: "Molecule Conformation Generation via Shifting Scores"
+    short_title: "Shifting Scores"
+    short_title_zh: "移位得分生成构象"
+    thumbnail: publications/shifting_score_timeline.webp
     start: "2023-05"
     end: "2023-08"
     publication: shifting-score
     lane: 0
 
   - name: "On Diffusion Process in SE(3)-invariant Space"
+    short_title: "Rigid-Motion Invariant Diffusion"
+    short_title_zh: "刚体变换不变扩散"
+    thumbnail: publications/se3_diffusion_timeline.webp
     start: "2023-09"
     end: "2024-03"
     publication: se3-diffusion
@@ -56,42 +62,55 @@ projects:
     lane: 0
 
   - name: "TEMPO"
+    thumbnail: publications/tempo_timeline.webp
     start: "2024-12"
     end: "2025-05"
     publication: tempo
     lane: 0
 
   - name: "AMix-2"
+    thumbnail: publications/amix-2_timeline.webp
     start: "2025-06"
     end: "2025-11"
     publication: amix-2
     lane: 0
 
   - name: "Order Matters in Retrosynthesis"
+    short_title: "Retrosynthesis Atom Order"
+    short_title_zh: "逆合成中的原子顺序"
     start: "2025-07"
     end: "2026-02"
     publication: retro-order
     lane: 0
 
   - name: "Incomplete Data, Complete Dynamics"
+    short_title: "Dynamics from Incomplete Data"
+    short_title_zh: "不完整观测下的动力学"
     start: "2025-05"
     end: "2025-10"
     publication: incomplet-data
     lane: 1
 
   - name: "Observation-Aligned Mask Priors"
+    short_title_zh: "观测对齐掩码先验"
+    thumbnail: publications/ocean_imputation_mask_timeline.webp
     start: "2026-02"
     end: "2026-05"
     publication: ocean-imputation-mask
     lane: 1
 
   - name: "Globally Correcting Local Field Estimates"
+    short_title: "Global Field Correction"
+    short_title_zh: "全局场修正"
     start: "2026-05"
     end: "2026-10"
     publication: global-local-field-reconstruction
     lane: 1
 
   - name: "Learning to Decouple Complex Systems"
+    short_title: "Learning to Decouple"
+    short_title_zh: "复杂系统解耦"
+    thumbnail: publications/learning_to_decouple_timeline.webp
     start: "2022-10"
     end: "2023-04"
     publication: learning-to-decouple
@@ -99,18 +118,24 @@ projects:
     lane: 2
 
   - name: "Generating Physical Dynamics under Priors"
+    short_title: "Dynamics under Priors"
+    short_title_zh: "物理先验下的动力学生成"
     start: "2024-03"
     end: "2024-09"
     publication: generating-under-prior
     lane: 2
 
   - name: "Physics-Mediated Diffusion"
+    short_title_zh: "物理中介扩散"
+    thumbnail: publications/physics_mediated_timeline.webp
     start: "2025-10"
     end: "2026-01"
     publication: physics-mediated-diffusion
     lane: 2
 
   - name: "Differentiable Liquid Chromatography"
+    short_title: "Differentiable Chromatography"
+    short_title_zh: "可微液相色谱"
     start: "2024-08"
     end: "2026-09"
     publication: differentiable-lc
