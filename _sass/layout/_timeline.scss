@@ -131,7 +131,6 @@
   scrollbar-width: thin;
 }
 .vertical-chart {
-  --month-size: 52px;
   --vertical-easing: cubic-bezier(.22, 1, .36, 1);
   --vertical-duration: 360ms;
   min-width: calc(var(--vertical-ruler-width) + var(--lanes) * var(--min-lane-width, 276px));
@@ -177,26 +176,26 @@
 }
 .vertical-chart__plot {
   position: relative;
-  height: calc(var(--months) * var(--month-size));
-  border-bottom: 1px solid var(--global-border-color);
+  height: var(--plot-height);
+  box-shadow: inset 0 -1px var(--global-border-color);
 }
 .vertical-guides {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--global-border-color) 55%, transparent) 0 1px, transparent 1px var(--month-size));
 }
 .vertical-guide {
   position: absolute;
-  top: calc(var(--row) * var(--month-size));
+  top: var(--tick-top);
   left: 0;
   right: 0;
-  border-top: 1px solid var(--global-border-color);
+  border-top: 1px solid color-mix(in srgb, var(--global-border-color) 55%, transparent);
 }
+.vertical-guide--quarter { border-top-color: var(--global-border-color); }
 .vertical-guide--year { border-top-color: color-mix(in srgb, var(--global-text-color-light) 34%, var(--global-border-color)); }
 .vertical-tick {
   position: absolute;
-  top: calc(var(--row) * var(--month-size));
+  top: var(--tick-top);
   left: 0;
   right: 0;
   display: flex;
@@ -214,100 +213,97 @@
   font-size: 11px;
   font-weight: 700;
 }
+.vertical-gap, .vertical-gap-tick {
+  position: absolute;
+  inset: var(--gap-top) 0 auto;
+  height: var(--gap-height);
+  border-block: 1px dashed color-mix(in srgb, var(--global-border-color) 75%, var(--global-text-color-light));
+  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--global-border-color) 35%, transparent) 4px 5px);
+}
+.vertical-gap-tick {
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  padding-inline: 3px 7px;
+  color: var(--global-text-color-light);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.12;
+  white-space: nowrap;
+}
 .vertical-lane {
   position: relative;
   min-width: 0;
   container: vertical-lane / inline-size;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 50%;
-    width: 1px;
-    background: color-mix(in srgb, var(--topic-color) 27%, transparent);
-    pointer-events: none;
-  }
 }
-.vertical-span {
-  --vertical-stroke: 2px;
+.vertical-graph {
   position: absolute;
-  top: calc(var(--span-top) * var(--month-size));
-  left: 50%;
-  width: var(--vertical-stroke);
-  height: calc(var(--span-length) * var(--month-size));
-  transform: translateX(-50%);
-  background: var(--topic-color);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-
-  &::before, &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    width: 7px;
-    height: 7px;
-    border: 1px solid var(--global-bg-color);
-    border-radius: 50%;
-    background: var(--topic-color);
-    transform: translateX(-50%);
-  }
-
-  &::before { top: -3px; }
-  &::after { bottom: -3px; }
 }
-.vertical-span--left, .vertical-span--right {
-  border-block: var(--vertical-stroke) solid var(--topic-color);
-  transform: none;
-  background: transparent;
-
-  &::before { top: -4px; }
-  &::after { bottom: -4px; }
+.vertical-trunk, .vertical-span {
+  fill: none;
+  stroke: var(--topic-color);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
-.vertical-span--left {
-  left: calc(var(--branch-x) - var(--vertical-stroke) / 2);
-  width: calc(50% - var(--branch-x) + var(--vertical-stroke) / 2);
-  border-left: var(--vertical-stroke) solid var(--topic-color);
-  border-radius: 7px 0 0 7px;
-
-  &::before, &::after { left: calc(var(--vertical-stroke) / -2); }
-}
-.vertical-span--right {
-  width: calc(var(--branch-x) - 50% + var(--vertical-stroke) / 2);
-  border-right: var(--vertical-stroke) solid var(--topic-color);
-  border-radius: 0 7px 7px 0;
-
-  &::before, &::after { left: calc(100% + var(--vertical-stroke) / 2); }
+.vertical-trunk { stroke-opacity: .23; stroke-width: 1px; }
+.vertical-span { stroke-opacity: .83; stroke-width: 2px; }
+.vertical-project__content {
+  position: absolute;
+  inset-inline: -1px;
+  top: calc((100% - var(--vertical-label-height) - var(--vertical-thumbnail-height)) / 2 - 1px);
+  border: 1px solid color-mix(in srgb, var(--topic-color) 28%, var(--global-border-color));
+  border-radius: inherit;
+  background: #fff;
+  cursor: auto;
+  transition: border-color 180ms, box-shadow 180ms;
 }
 .vertical-project {
   --vertical-label-height: 68px;
   --vertical-thumbnail-height: 64px;
   --vertical-image-height: var(--vertical-thumbnail-height);
-  // The date anchor uses the resting card size, independently of the expansion.
   position: absolute;
   z-index: 1;
-  top: calc(var(--anchor) * var(--month-size) - (var(--vertical-label-height) + var(--vertical-thumbnail-height)) / 2 - 1px);
+  top: var(--frame-top);
   left: var(--branch-x);
   width: calc(100% / var(--slots) - 12px);
+  height: var(--frame-height);
   max-width: 270px;
   min-width: 0;
   margin: 0;
   container-type: inline-size;
   transform: translateX(-50%);
-  border: 1px solid var(--global-border-color);
+  border: 1px solid color-mix(in srgb, var(--topic-color) 35%, var(--global-border-color));
   border-radius: 8px;
-  background: #fff;
+  background: color-mix(in srgb, var(--topic-color) 4%, transparent);
+  cursor: pointer;
   scroll-margin-top: calc(#{$masthead-height} + 12px);
-  transition: border-color 180ms, box-shadow 180ms, z-index 0s var(--vertical-duration);
+  transition: border-color 180ms, background-color 180ms, z-index 0s var(--vertical-duration);
 
-  &:hover { border-color: color-mix(in srgb, var(--topic-color) 55%, var(--global-border-color)); }
+  &:hover, &:focus-within { border-color: color-mix(in srgb, var(--topic-color) 60%, var(--global-border-color)); }
+
+  &:hover .vertical-project__content {
+    border-color: color-mix(in srgb, var(--topic-color) 55%, var(--global-border-color));
+  }
 }
 .vertical-project--expanded {
   --vertical-image-height: clamp(112px, 68cqw, 210px);
   z-index: 4;
   border-color: color-mix(in srgb, var(--topic-color) 70%, var(--global-border-color));
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--topic-color) 12%, transparent);
+  background: color-mix(in srgb, var(--topic-color) 7%, transparent);
   transition-delay: 0s;
 
   &:focus-within { z-index: 5; }
+
+  .vertical-project__content {
+    border-color: color-mix(in srgb, var(--topic-color) 70%, var(--global-border-color));
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--topic-color) 12%, transparent);
+  }
 }
 .vertical-chart--focused .vertical-project:not(.vertical-project--expanded) {
   .vertical-project__image { filter: saturate(.78); }
@@ -424,7 +420,9 @@
   }
 }
 @container vertical-lane (max-width: 326px) {
-  :is(.vertical-span--left, .vertical-span--right) + .vertical-project:not(.vertical-project--short) {
+  .vertical-project--branched { width: calc(100% / var(--slots) - 8px); }
+
+  .vertical-project--branched:not(.vertical-project--short) {
     --vertical-label-height: 84px;
 
     .vertical-project__label { grid-column: 1 / -1; padding-right: 7px; }
@@ -492,7 +490,7 @@
   &:hover { border-color: var(--global-link-color); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vertical-project, .vertical-project__toggle::before, .vertical-project__chevron,
+  .vertical-project, .vertical-project__content, .vertical-project__toggle::before, .vertical-project__chevron,
   .vertical-project__image, .vertical-project__details { transition: none; }
 }
 

@@ -32,7 +32,7 @@
     <div class="timeline-gantt-scroll" id="timeline-gantt-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可横向滚动的项目周期图{% else %}Horizontally scrollable project duration chart{% endif %}" aria-describedby="timeline-gantt-note"></div>
   </section>
   <section id="timeline-vertical" aria-label="{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}" hidden>
-    <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}月份等距，色线覆盖项目起止月。时间重叠的同方向项目走不同支线。点击卡片展开详情，窄屏可左右滑动。{% else %}Months are evenly spaced. Colored lines span each project’s start and end months, with separate branches for overlapping projects in the same topic. Select a card to expand it. Scroll sideways on narrow screens.{% endif %}</p>
+    <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}项目框的高度表示研究时长，含起止月。有项目的月份等距，全部方向都无项目时压缩为空档。点击项目框展开详情，窄屏可左右滑动。{% else %}Frame height shows project duration, including both endpoint months. Active months are evenly spaced, and months with no projects in any topic are grouped into short breaks. Select a frame for details or scroll sideways on narrow screens.{% endif %}</p>
     <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的三轨时间线{% else %}Scrollable three-track timeline{% endif %}" aria-describedby="timeline-vertical-note"></div>
   </section>
 

@@ -6,12 +6,12 @@
   const words = zh ? {
     present: '至今', period: '研究周期', publication: '论文 / 发表年份', ongoing: '进行中',
     details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目',
-    now: '现在', months: '个月', monthAxis: '月份', count: '个项目',
+    now: '现在', months: '个月', monthAxis: '月份', gap: '无项目时段', count: '个项目',
     project: '项目', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。', collapse: '收起详情'
   } : {
     present: 'Present', period: 'Research period', publication: 'Publication / year', ongoing: 'Ongoing',
     details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry',
-    now: 'Now', months: 'mo', monthAxis: 'Month', count: 'projects',
+    now: 'Now', months: 'mo', monthAxis: 'Month', gap: 'No active projects', count: 'projects',
     project: 'Project', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.', collapse: 'Collapse details'
   };
   function read(id) { return JSON.parse(document.getElementById(id).textContent); }
@@ -65,10 +65,11 @@
   if (!columns.some((_, i) => String(i) === topic)) topic = 'all';
   let opener = null;
   let expandedNode = null;
-  const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: card}]) => {
-    if (!card.isConnected) return;
-    const spill = card.offsetTop + card.offsetHeight - card.parentElement.clientHeight;
-    verticalScroll.firstElementChild.style.setProperty('--vertical-spill', Math.max(0, spill) + 'px');
+  const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: content}]) => {
+    if (!content.isConnected) return;
+    const plot = content.closest('.vertical-chart__plot');
+    const spill = content.getBoundingClientRect().bottom - plot.getBoundingClientRect().bottom;
+    verticalScroll.firstElementChild.style.setProperty('--vertical-spill', Math.max(0, Math.ceil(spill)) + 'px');
   }) : null;
 
   function period(p) { return dateLabel(p.startIndex) + ' – ' + (p.end ? dateLabel(p.endIndex) : words.present); }
@@ -226,14 +227,17 @@
     ganttScroll.append(chart);
   }
 
-  function verticalProject(p, {top, bottom, x, slots}) {
+  function verticalProject(p, {top, bottom, x, slots}, boundaries) {
     const card = color(node('article', 'vertical-project'), p.lane);
     card.dataset.project = p.id;
     const duration = bottom - top;
-    card.style.setProperty('--anchor', (top + bottom) / 2);
+    card.style.setProperty('--frame-top', boundaries[top] + 'px');
+    card.style.setProperty('--frame-height', (boundaries[bottom] - boundaries[top]) + 'px');
     card.style.setProperty('--branch-x', x + '%');
     card.style.setProperty('--slots', slots);
     if (duration <= 2) card.classList.add('vertical-project--short');
+    if (slots > 1) card.classList.add('vertical-project--branched');
+    const content = node('div', 'vertical-project__content');
     const toggle = node('button', 'vertical-project__toggle');
     const details = node('div', 'vertical-project__details');
     toggle.type = 'button';
@@ -242,6 +246,12 @@
     toggle.setAttribute('aria-controls', details.id);
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setExpandedNode(expandedNode === card ? null : card));
+    card.addEventListener('click', event => {
+      if (event.target !== card) return;
+      toggle.focus({preventScroll: true});
+      toggle.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      toggle.click();
+    });
 
     const preview = projectImage(p, 'vertical-project__image', p.thumbnail || p.image);
     if (preview) {
@@ -273,7 +283,8 @@
     body.append(links, close);
     clip.append(body);
     details.append(clip);
-    card.append(toggle, details);
+    content.append(toggle, details);
+    card.append(content);
     return card;
   }
 
@@ -302,35 +313,107 @@
     });
   }
 
-  function renderVertical(list) {
-    const lanes = columns.map((column, index) => ({column, index}))
-      .filter(lane => topic === 'all' || String(lane.index) === topic);
-    const chart = node('div', 'vertical-chart');
-    chart.style.setProperty('--lanes', lanes.length);
-    chart.style.setProperty('--months', totalMonths);
-    const header = node('div', 'vertical-chart__head');
-    header.append(node('span', 'vertical-chart__date', words.monthAxis));
-    const plot = node('div', 'vertical-chart__plot');
+  function verticalTimeScale() {
+    const monthHeight = 52;
+    const gapHeight = 28;
+    // Use the full project list so filtering a topic does not move any dates.
+    const activeMonths = new Uint8Array(totalMonths);
+    projects.forEach(p => activeMonths.fill(1, last - p.endIndex, last - p.startIndex + 1));
+    const boundaries = [0];
+    const rows = [];
+    const trunk = [];
+    let runStart = 0;
+    let height = 0;
+    for (let row = 0; row < totalMonths;) {
+      const gap = !activeMonths[row];
+      let end = row + 1;
+      if (gap) {
+        while (end < totalMonths && !activeMonths[end]) end++;
+        if (height > runStart) trunk.push(`M 50 ${runStart} V ${height}`);
+      }
+      const size = gap ? gapHeight : monthHeight;
+      rows.push({row, end, y: height, size, gap});
+      for (let i = row + 1; i <= end; i++) {
+        boundaries[i] = height + size * (i - row) / (end - row);
+      }
+      height += size;
+      if (gap) runStart = height;
+      row = end;
+    }
+    if (height > runStart) trunk.push(`M 50 ${runStart} V ${height}`);
+    return {boundaries, rows, height, trunk: trunk.join(' ')};
+  }
+
+  function renderVerticalScale(plot, rows) {
     const guides = node('div', 'vertical-guides');
     const scale = node('div', 'vertical-scale');
     guides.setAttribute('aria-hidden', 'true');
     scale.setAttribute('aria-hidden', 'true');
-    for (let index = last; index >= first; index--) {
-      const row = last - index;
-      const year = index === last || index % 12 === 11;
-      const quarter = index % 3 === 2;
-      const suffix = year ? '--year' : '--quarter';
-      const tick = node('span', 'vertical-tick', year || quarter ? dateLabel(index) : String(index % 12 + 1).padStart(2, '0'));
-      tick.style.setProperty('--row', row);
-      if (year || quarter) {
-        tick.classList.add('vertical-tick' + suffix);
-        const guide = node('span', 'vertical-guide vertical-guide' + suffix);
-        guide.style.setProperty('--row', row);
-        guides.append(guide);
+    rows.forEach(({row, end, y, size, gap}, i) => {
+      const index = last - row;
+      if (gap) {
+        const strip = node('span', 'vertical-gap');
+        const label = node('div', 'vertical-gap-tick');
+        const from = dateLabel(last - end + 1);
+        const to = dateLabel(index);
+        label.append(node('span', '', from === to ? from : from + '–'));
+        if (from !== to) label.append(node('span', '', to));
+        label.title = words.gap + ' · ' + (from === to ? from : from + ' – ' + to);
+        [strip, label].forEach(element => {
+          element.style.setProperty('--gap-top', y + 'px');
+          element.style.setProperty('--gap-height', size + 'px');
+        });
+        guides.append(strip);
+        scale.append(label);
+        return;
       }
+      const major = row === 0 || index % 12 === 11 || rows[i - 1]?.gap;
+      const quarter = index % 3 === 2;
+      const tick = node('span', 'vertical-tick', major || quarter ? dateLabel(index) : String(index % 12 + 1).padStart(2, '0'));
+      const guide = node('span', 'vertical-guide');
+      if (major || quarter) {
+        const suffix = major ? '--year' : '--quarter';
+        tick.classList.add('vertical-tick' + suffix);
+        guide.classList.add('vertical-guide' + suffix);
+      }
+      tick.style.setProperty('--tick-top', y + 'px');
+      guide.style.setProperty('--tick-top', y + 'px');
       scale.append(tick);
-    }
+      guides.append(guide);
+    });
     plot.append(guides, scale);
+  }
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function verticalPath(graph, className, path) {
+    const stroke = document.createElementNS(svgNS, 'path');
+    stroke.setAttribute('class', className);
+    stroke.setAttribute('d', path);
+    stroke.setAttribute('vector-effect', 'non-scaling-stroke');
+    graph.append(stroke);
+    return stroke;
+  }
+
+  function branchPath(top, bottom, x) {
+    if (x === 50) return `M 50 ${top} V ${bottom}`;
+    // Match the vertical tangent at both ends of each branch transition.
+    const lead = Math.min(38, (bottom - top) * 0.16);
+    const tangent = lead * 0.62;
+    return `M 50 ${top} C 50 ${top + tangent}, ${x} ${top + lead - tangent}, ${x} ${top + lead}` +
+      ` V ${bottom - lead} C ${x} ${bottom - lead + tangent}, 50 ${bottom - tangent}, 50 ${bottom}`;
+  }
+
+  function renderVertical(list) {
+    const lanes = columns.map((column, index) => ({column, index}))
+      .filter(lane => topic === 'all' || String(lane.index) === topic);
+    const time = verticalTimeScale();
+    const chart = node('div', 'vertical-chart');
+    chart.style.setProperty('--lanes', lanes.length);
+    chart.style.setProperty('--plot-height', time.height + 'px');
+    const header = node('div', 'vertical-chart__head');
+    header.append(node('span', 'vertical-chart__date', words.monthAxis));
+    const plot = node('div', 'vertical-chart__plot');
+    renderVerticalScale(plot, time.rows);
 
     const previousId = expandedNode?.dataset.project;
     let replacementNode = null;
@@ -342,19 +425,22 @@
       const lane = color(node('div', 'vertical-lane'), index);
       lane.setAttribute('role', 'group');
       lane.setAttribute('aria-labelledby', heading.id);
+      const graph = document.createElementNS(svgNS, 'svg');
+      graph.setAttribute('class', 'vertical-graph');
+      graph.setAttribute('viewBox', `0 0 100 ${time.height}`);
+      graph.setAttribute('preserveAspectRatio', 'none');
+      graph.setAttribute('aria-hidden', 'true');
+      graph.setAttribute('focusable', 'false');
+      verticalPath(graph, 'vertical-trunk', time.trunk);
+      lane.append(graph);
       verticalIntervals(list.filter(p => p.lane === index)).forEach(interval => {
         const {project, top, bottom, x, slots} = interval;
-        const span = node('div', 'vertical-span');
+        const span = verticalPath(graph, 'vertical-span', branchPath(time.boundaries[top], time.boundaries[bottom], x));
         span.dataset.project = project.id;
-        span.setAttribute('aria-hidden', 'true');
-        span.style.setProperty('--span-top', top);
-        span.style.setProperty('--span-length', bottom - top);
-        span.style.setProperty('--branch-x', x + '%');
-        if (x !== 50) span.classList.add(x < 50 ? 'vertical-span--left' : 'vertical-span--right');
-        const card = verticalProject(project, interval);
+        const card = verticalProject(project, interval, time.boundaries);
         if (card.dataset.project === previousId) replacementNode = card;
         maxSlots = Math.max(maxSlots, slots);
-        lane.append(span, card);
+        lane.append(card);
       });
       plot.append(lane);
     });
@@ -381,7 +467,7 @@
     if (next) updateNodeExpansion(next, true);
     verticalScroll.firstElementChild.classList.toggle('vertical-chart--focused', Boolean(next));
     verticalSize?.disconnect();
-    if (measuredCard) verticalSize?.observe(measuredCard);
+    if (measuredCard) verticalSize?.observe(measuredCard.querySelector('.vertical-project__content'));
   }
 
   function closeExpandedNode() {
