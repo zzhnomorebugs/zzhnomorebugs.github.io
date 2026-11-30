@@ -136,6 +136,8 @@
   --vertical-motion: var(--vertical-duration) var(--vertical-easing);
   --vertical-layer-delay: var(--vertical-duration);
   min-width: calc(var(--vertical-ruler-width) + var(--lanes) * var(--min-lane-width, 276px));
+  max-width: 1040px;
+  margin-inline: auto;
   padding-bottom: calc(16px + var(--vertical-spill, 0px));
   isolation: isolate;
   font-variant-numeric: tabular-nums;
@@ -180,7 +182,6 @@
   transition: opacity var(--vertical-motion);
 }
 .vertical-chart__plot {
-  --vertical-idle-color: #89651d;
   position: relative;
   height: var(--plot-height);
   box-shadow: inset 0 -1px var(--global-border-color);
@@ -225,15 +226,15 @@
   position: absolute;
   inset: var(--gap-top) 0 auto;
   height: var(--gap-height);
-  border-block: 1px dashed color-mix(in srgb, var(--vertical-idle-color) 50%, var(--global-bg-color));
-  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--vertical-idle-color) 16%, transparent) 5px 6px);
+  border-block: 1px solid var(--global-border-color);
+  background: color-mix(in srgb, var(--global-text-color-light) 5%, var(--global-bg-color));
 }
 .vertical-gap-tick {
   display: grid;
   align-content: center;
   justify-items: end;
   padding-inline: 3px 7px;
-  color: var(--vertical-idle-color);
+  color: var(--global-text-color-light);
   font-size: 9px;
   font-weight: 650;
   line-height: 1.12;
@@ -246,25 +247,18 @@
 }
 .vertical-graph {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  left: var(--vertical-ruler-width);
+  width: calc(100% - var(--vertical-ruler-width));
   height: 100%;
-  overflow: visible;
   pointer-events: none;
 }
-.vertical-trunk, .vertical-span, .vertical-idle {
+.vertical-trunk, .vertical-span {
   fill: none;
   stroke: var(--topic-color);
+  stroke-width: 2px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.vertical-trunk { stroke-opacity: .23; stroke-width: 1px; }
-.vertical-span { stroke-opacity: .83; stroke-width: 2px; }
-.vertical-idle {
-  stroke: var(--vertical-idle-color);
-  stroke-width: 1.75px;
-  stroke-dasharray: 4 5;
 }
 .vertical-project__content {
   position: absolute;

@@ -323,12 +323,13 @@
   function verticalTimeScale() {
     const monthHeight = 52;
     const gapHeight = 28;
+    const endCap = 24;
     // Use the full project list so filtering a topic does not move any dates.
     const activeMonths = new Uint8Array(totalMonths);
     projects.forEach(p => activeMonths.fill(1, last - p.endIndex, last - p.startIndex + 1));
-    const boundaries = [0];
+    const boundaries = [endCap];
     const rows = [];
-    let height = 0;
+    let height = endCap;
     for (let row = 0; row < totalMonths;) {
       const gap = !activeMonths[row];
       let end = row + 1;
@@ -343,7 +344,7 @@
       height += size;
       row = end;
     }
-    return {boundaries, rows, height};
+    return {boundaries, rows, height: height + endCap};
   }
 
   function renderVerticalScale(plot, rows) {
@@ -387,43 +388,44 @@
   }
 
   const svgNS = 'http://www.w3.org/2000/svg';
-  function verticalPath(graph, className, path) {
+  function verticalPath(graph, className, lane) {
     const stroke = document.createElementNS(svgNS, 'path');
     stroke.setAttribute('class', className);
-    stroke.setAttribute('d', path);
-    stroke.setAttribute('vector-effect', 'non-scaling-stroke');
+    color(stroke, lane);
     graph.append(stroke);
     return stroke;
   }
 
-  function renderVerticalTrunk(graph, intervals, boundaries) {
-    const occupied = [];
-    const idle = [];
-    const segment = (top, bottom) => `M 50 ${boundaries[top]} V ${boundaries[bottom]}`;
-    let start = 0;
+  function prepareVerticalTrack({frames, idle}, height) {
+    const gaps = [];
     let end = 0;
-    // The intervals are ordered from top to bottom. Merge touching and overlapping projects.
-    intervals.forEach(({top, bottom}) => {
-      if (top > end) {
-        if (end > start) occupied.push(segment(start, end));
-        idle.push(segment(end, top));
-        start = top;
-      }
-      end = Math.max(end, bottom);
+    const edges = [...new Set(frames.flatMap(frame => [frame.topY, frame.bottomY]))].sort((a, b) => a - b);
+    const passing = y => frames.find(frame => frame.topY < y && y < frame.bottomY);
+    frames.forEach(frame => {
+      if (frame.topY > end) gaps.push(`M 0 ${end} V ${frame.topY}`);
+      end = Math.max(end, frame.bottomY);
+
+      // A concurrent project forks from a continuing thread at its actual date.
+      // Leave room for both curves when projects overlap for just one month.
+      frame.entry = passing(frame.topY);
+      frame.exit = passing(frame.bottomY);
+      // Reach the centered card marker before the opaque label covers the thread.
+      const clearance = Math.max(4, frame.card.firstElementChild.offsetTop - 6);
+      const lead = Math.min(78, clearance, (frame.bottomY - frame.topY) / 3);
+      const nextEdge = edges[edges.indexOf(frame.topY) + 1];
+      const previousEdge = edges[edges.indexOf(frame.bottomY) - 1];
+      frame.entryLead = Math.min(lead, (nextEdge - frame.topY) / 2);
+      frame.exitLead = Math.min(lead, (frame.bottomY - previousEdge) / 2);
     });
-    if (end > start) occupied.push(segment(start, end));
-    if (end < totalMonths) idle.push(segment(end, totalMonths));
-    if (occupied.length) verticalPath(graph, 'vertical-trunk', occupied.join(' '));
-    if (idle.length) verticalPath(graph, 'vertical-idle', idle.join(' '));
+    if (end < height) gaps.push(`M 0 ${end} V ${height}`);
+    idle.setAttribute('d', gaps.join(' '));
   }
 
-  function branchPath(top, bottom, x) {
-    if (x === 50) return `M 50 ${top} V ${bottom}`;
-    // Match the vertical tangent at both ends of each branch transition.
-    const lead = Math.min(38, (bottom - top) * 0.16);
-    const tangent = lead * 0.62;
-    return `M 50 ${top} C 50 ${top + tangent}, ${x} ${top + lead - tangent}, ${x} ${top + lead}` +
-      ` V ${bottom - lead} C ${x} ${bottom - lead + tangent}, 50 ${bottom - tangent}, 50 ${bottom}`;
+  function branchPath({topY, bottomY, center, entry, exit, entryLead, exitLead}, restingX) {
+    const from = entry?.center ?? restingX;
+    const to = exit?.center ?? restingX;
+    return `M ${from} ${topY} C ${from} ${topY + entryLead * .6}, ${center} ${topY + entryLead * .4}, ${center} ${topY + entryLead}` +
+      ` V ${bottomY - exitLead} C ${center} ${bottomY - exitLead * .4}, ${to} ${bottomY - exitLead * .6}, ${to} ${bottomY}`;
   }
 
   function renderVertical(list) {
@@ -437,6 +439,11 @@
     header.append(node('span', 'vertical-chart__date', words.monthAxis));
     const plot = node('div', 'vertical-chart__plot');
     renderVerticalScale(plot, time.rows);
+    const graph = document.createElementNS(svgNS, 'svg');
+    graph.setAttribute('class', 'vertical-graph');
+    graph.setAttribute('aria-hidden', 'true');
+    graph.setAttribute('focusable', 'false');
+    plot.append(graph);
 
     const previousId = expandedNode?.dataset.project;
     const tracks = [];
@@ -450,21 +457,13 @@
       const lane = color(node('div', 'vertical-lane'), index);
       lane.setAttribute('role', 'group');
       lane.setAttribute('aria-labelledby', heading.id);
-      const graph = document.createElementNS(svgNS, 'svg');
-      graph.setAttribute('class', 'vertical-graph');
-      graph.setAttribute('viewBox', `0 0 100 ${time.height}`);
-      graph.setAttribute('preserveAspectRatio', 'none');
-      graph.setAttribute('aria-hidden', 'true');
-      graph.setAttribute('focusable', 'false');
       const intervals = verticalIntervals(list.filter(p => p.lane === index));
-      renderVerticalTrunk(graph, intervals, time.boundaries);
-      lane.append(graph);
       const frames = [];
       intervals.forEach(interval => {
-        const {project, top, bottom, x, slots} = interval;
+        const {project, top, bottom, slots} = interval;
         const topY = time.boundaries[top];
         const bottomY = time.boundaries[bottom];
-        const span = verticalPath(graph, 'vertical-span', branchPath(topY, bottomY, x));
+        const span = verticalPath(graph, 'vertical-span', index);
         span.dataset.project = project.id;
         const card = verticalProject(project, interval, time.boundaries);
         if (card.dataset.project === previousId) replacementNode = card;
@@ -472,7 +471,7 @@
         frames.push({card, span, interval, topY, bottomY});
         lane.append(card);
       });
-      tracks.push(frames);
+      tracks.push({frames, idle: verticalPath(graph, 'vertical-trunk', index)});
       plot.append(lane);
     });
     if (maxSlots > 2) chart.style.setProperty('--min-lane-width', maxSlots * 145 + 'px');
@@ -480,10 +479,14 @@
     if (verticalLayout) cancelAnimationFrame(verticalLayout.animation);
     verticalSize?.disconnect();
     verticalScroll.replaceChildren(chart);
+    tracks.forEach(track => prepareVerticalTrack(track, time.height));
     verticalLayout = {chart, plot, tracks, ruler: plot.querySelector('.vertical-scale')};
     expandedNode = null;
     if (replacementNode) setExpandedNode(replacementNode, false);
-    else reflowVertical(null, null, false);
+    else {
+      reflowVertical(null, null, false);
+      verticalScroll.scrollLeft = (verticalScroll.scrollWidth - verticalScroll.clientWidth) / 2;
+    }
   }
 
   function verticalGeometry({plot, tracks, ruler}, selected) {
@@ -491,9 +494,9 @@
     const padding = getComputedStyle(verticalScroll);
     const visible = verticalScroll.clientWidth - rulerWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
     const width = plot.clientWidth - rulerWidth;
-    const focusedTrack = tracks.findIndex(track => track.some(frame => frame.card === selected));
-    const focused = tracks[focusedTrack]?.find(frame => frame.card === selected);
-    const siblings = focused ? tracks[focusedTrack].filter(frame => frame !== focused) : [];
+    const focusedTrack = tracks.findIndex(track => track.frames.some(frame => frame.card === selected));
+    const focused = tracks[focusedTrack]?.frames.find(frame => frame.card === selected);
+    const siblings = focused ? tracks[focusedTrack].frames.filter(frame => frame !== focused) : [];
     // Give overlapping siblings their own branches within the space beside the open frame.
     const sideSlots = new Map(verticalIntervals(siblings.map(frame => frame.interval.project))
       .map(interval => [interval.project.id, interval]));
@@ -509,8 +512,8 @@
     });
     const positions = [];
     let offset = 0;
-    tracks.forEach((track, i) => {
-      track.forEach(frame => {
+    tracks.forEach(({frames}, i) => {
+      frames.forEach(frame => {
         let slot = columns[i] / frame.interval.slots;
         let center = columns[i] * frame.interval.x / 100;
         if (frame === focused) {
@@ -533,20 +536,22 @@
   function applyVerticalGeometry(layout, geometry) {
     layout.geometry = geometry;
     layout.chart.style.setProperty('--vertical-columns', geometry.columns.map(width => width + 'px').join(' '));
-    let previousWidth = 0;
+    let plotWidth = 0;
     const offsets = geometry.columns.map(width => {
-      const offset = previousWidth;
-      previousWidth += width;
+      const offset = plotWidth;
+      plotWidth += width;
       return offset;
     });
     geometry.positions.forEach(({frame, column, center, width}) => {
-      const x = Number(((center - offsets[column]) / geometry.columns[column] * 100).toFixed(3));
-      if (frame.x !== x) {
-        frame.card.style.setProperty('--branch-x', x + '%');
-        frame.span.setAttribute('d', branchPath(frame.topY, frame.bottomY, x));
-        frame.x = x;
-      }
+      frame.center = center;
+      frame.card.style.setProperty('--branch-x', (center - offsets[column]) + 'px');
       frame.card.style.setProperty('--frame-width', width + 'px');
+    });
+    // SVG and cards now share the same pixel positions, including during a focus transition.
+    layout.tracks.forEach(({frames, idle}, i) => {
+      const restingX = plotWidth / 2 + (i - (layout.tracks.length - 1) / 2) * 14;
+      idle.setAttribute('transform', `translate(${restingX} 0)`);
+      frames.forEach(frame => frame.span.setAttribute('d', branchPath(frame, restingX)));
     });
   }
 
@@ -557,7 +562,7 @@
     layout.viewportWidth = verticalScroll.clientWidth;
     const target = verticalGeometry(layout, selected);
     layout.chart.querySelectorAll('.vertical-chart__topic').forEach((heading, i) => {
-      heading.classList.toggle('vertical-chart__topic--focused', layout.tracks[i].some(frame => frame.card === selected));
+      heading.classList.toggle('vertical-chart__topic--focused', layout.tracks[i].frames.some(frame => frame.card === selected));
     });
     target.positions.forEach(({frame, width}) => {
       frame.span.classList.toggle('vertical-span--focused', frame.card === selected);

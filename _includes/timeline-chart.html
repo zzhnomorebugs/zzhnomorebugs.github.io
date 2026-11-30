@@ -10,7 +10,7 @@
 <div class="research-timeline" id="research-timeline">
   <div class="timeline-toolbar" hidden>
     <div class="timeline-switch" role="group" aria-label="{% if is_zh %}时间线视图{% else %}Timeline view{% endif %}">
-      <button type="button" data-view="vertical" aria-pressed="true" aria-controls="timeline-vertical">{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}</button>
+      <button type="button" data-view="vertical" aria-pressed="true" aria-controls="timeline-vertical">{% if is_zh %}研究主线{% else %}Research threads{% endif %}</button>
       <button type="button" data-view="journey" aria-pressed="false" aria-controls="timeline-journey">{% if is_zh %}研究脉络{% else %}Research journey{% endif %}</button>
       <button type="button" data-view="gantt" aria-pressed="false" aria-controls="timeline-gantt">{% if is_zh %}项目周期{% else %}Project durations{% endif %}</button>
     </div>
@@ -31,8 +31,8 @@
     <p class="timeline-note" id="timeline-gantt-note">{% if is_zh %}月份等宽，含起止月；研究周期与发表年份分开标注。窄屏可左右滑动，或聚焦图表后用方向键。{% else %}Equal-width months, including start and end; research dates differ from publication years. Scroll sideways on small screens, or focus the chart and use arrow keys.{% endif %}</p>
     <div class="timeline-gantt-scroll" id="timeline-gantt-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可横向滚动的项目周期图{% else %}Horizontally scrollable project duration chart{% endif %}" aria-describedby="timeline-gantt-note"></div>
   </section>
-  <section id="timeline-vertical" aria-label="{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}" hidden>
-    <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的三轨时间线{% else %}Scrollable three-track timeline{% endif %}"></div>
+  <section id="timeline-vertical" aria-label="{% if is_zh %}研究主线{% else %}Research threads{% endif %}" hidden>
+    <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的研究主线视图{% else %}Scrollable research threads view{% endif %}"></div>
   </section>
 
   <div id="timeline-fallback">
