@@ -65,6 +65,8 @@
   if (!columns.some((_, i) => String(i) === topic)) topic = 'all';
   let opener = null;
   let expandedNode = null;
+  let verticalLayout = null;
+  const verticalDuration = 480;
   const verticalSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([{target: content}]) => {
     if (!content.isConnected) return;
     const plot = content.closest('.vertical-chart__plot');
@@ -248,18 +250,20 @@
     toggle.addEventListener('click', () => setExpandedNode(expandedNode === card ? null : card));
     card.addEventListener('click', event => {
       if (event.target !== card) return;
-      toggle.focus({preventScroll: true});
-      toggle.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      focusVerticalToggle(toggle);
       toggle.click();
     });
 
     const preview = projectImage(p, 'vertical-project__image', p.thumbnail || p.image);
     if (preview) {
       preview.alt = '';
+      const fullImage = safeUrl(p.image);
+      if (fullImage && fullImage !== preview.src) preview.dataset.fullImage = fullImage;
       toggle.append(preview);
     }
     const label = node('span', 'vertical-project__label');
     const name = p.shortTitle || p.name;
+    toggle.title = name;
     label.append(node('strong', 'vertical-project__name', name),
       node('span', 'vertical-project__period', period(p) + ' · ' + duration + ' ' + words.months));
     const chevron = node('span', 'vertical-project__chevron');
@@ -410,17 +414,20 @@
     const chart = node('div', 'vertical-chart');
     chart.style.setProperty('--lanes', lanes.length);
     chart.style.setProperty('--plot-height', time.height + 'px');
+    chart.style.setProperty('--vertical-duration', verticalDuration + 'ms');
     const header = node('div', 'vertical-chart__head');
     header.append(node('span', 'vertical-chart__date', words.monthAxis));
     const plot = node('div', 'vertical-chart__plot');
     renderVerticalScale(plot, time.rows);
 
     const previousId = expandedNode?.dataset.project;
+    const tracks = [];
     let replacementNode = null;
     let maxSlots = 1;
     lanes.forEach(({column, index}) => {
       const heading = color(node('h3', 'vertical-chart__topic', column.label), index);
       heading.id = 'timeline-vertical-topic-' + index;
+      heading.title = column.label;
       header.append(heading);
       const lane = color(node('div', 'vertical-lane'), index);
       lane.setAttribute('role', 'group');
@@ -433,24 +440,144 @@
       graph.setAttribute('focusable', 'false');
       verticalPath(graph, 'vertical-trunk', time.trunk);
       lane.append(graph);
+      const frames = [];
       verticalIntervals(list.filter(p => p.lane === index)).forEach(interval => {
         const {project, top, bottom, x, slots} = interval;
-        const span = verticalPath(graph, 'vertical-span', branchPath(time.boundaries[top], time.boundaries[bottom], x));
+        const topY = time.boundaries[top];
+        const bottomY = time.boundaries[bottom];
+        const span = verticalPath(graph, 'vertical-span', branchPath(topY, bottomY, x));
         span.dataset.project = project.id;
         const card = verticalProject(project, interval, time.boundaries);
         if (card.dataset.project === previousId) replacementNode = card;
         maxSlots = Math.max(maxSlots, slots);
+        frames.push({card, span, interval, topY, bottomY});
         lane.append(card);
       });
+      tracks.push(frames);
       plot.append(lane);
     });
     if (maxSlots > 2) chart.style.setProperty('--min-lane-width', maxSlots * 145 + 'px');
     chart.append(header, plot);
+    if (verticalLayout) cancelAnimationFrame(verticalLayout.animation);
     verticalSize?.disconnect();
     verticalScroll.replaceChildren(chart);
+    verticalLayout = {chart, plot, tracks, ruler: plot.querySelector('.vertical-scale')};
     expandedNode = null;
-    if (replacementNode) setExpandedNode(replacementNode);
+    if (replacementNode) setExpandedNode(replacementNode, false);
+    else reflowVertical(null, null, false);
   }
+
+  function verticalGeometry({plot, tracks, ruler}, selected) {
+    const rulerWidth = ruler.offsetWidth;
+    const padding = getComputedStyle(verticalScroll);
+    const visible = verticalScroll.clientWidth - rulerWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+    const width = plot.clientWidth - rulerWidth;
+    const focusedTrack = tracks.findIndex(track => track.some(frame => frame.card === selected));
+    const focused = tracks[focusedTrack]?.find(frame => frame.card === selected);
+    const siblings = focused ? tracks[focusedTrack].filter(frame => frame !== focused) : [];
+    // Give overlapping siblings their own branches within the space beside the open frame.
+    const sideSlots = new Map(verticalIntervals(siblings.map(frame => frame.interval.project))
+      .map(interval => [interval.project.id, interval]));
+    const contextCount = tracks.length - 1 + Number(siblings.length > 0);
+    const ratio = tracks.length === 1 ? 0.84 : 2 / 3;
+    const focus = contextCount ? Math.min(width * ratio, Math.max(1, visible - 8)) : width;
+    const context = contextCount ? (width - focus) / contextCount : 0;
+    const sideWidth = siblings.length ? context : 0;
+    const sideFirst = focused?.interval.x > 50;
+    const columns = tracks.map((_, i) => {
+      if (!focused) return width / tracks.length;
+      return i === focusedTrack ? focus + sideWidth : context;
+    });
+    const positions = [];
+    let offset = 0;
+    tracks.forEach((track, i) => {
+      track.forEach(frame => {
+        let slot = columns[i] / frame.interval.slots;
+        let center = columns[i] * frame.interval.x / 100;
+        if (frame === focused) {
+          slot = focus;
+          center = (sideFirst ? sideWidth : 0) + focus / 2;
+        } else if (i === focusedTrack) {
+          const assignment = sideSlots.get(frame.interval.project.id);
+          slot = sideWidth / assignment.slots;
+          center = (sideFirst ? 0 : focus) + sideWidth * assignment.x / 100;
+        }
+        const gutter = frame.interval.slots > 1 && columns[i] <= 326 ? 8 : 12;
+        const cardWidth = slot - Math.min(gutter, slot * 0.15);
+        positions.push({frame, column: i, center: offset + center, width: frame === focused ? cardWidth : Math.min(270, cardWidth)});
+      });
+      offset += columns[i];
+    });
+    return {columns, positions, visible};
+  }
+
+  function applyVerticalGeometry(layout, geometry) {
+    layout.geometry = geometry;
+    layout.chart.style.setProperty('--vertical-columns', geometry.columns.map(width => width + 'px').join(' '));
+    let previousWidth = 0;
+    const offsets = geometry.columns.map(width => {
+      const offset = previousWidth;
+      previousWidth += width;
+      return offset;
+    });
+    geometry.positions.forEach(({frame, column, center, width}) => {
+      const x = Number(((center - offsets[column]) / geometry.columns[column] * 100).toFixed(3));
+      frame.card.style.setProperty('--branch-x', x + '%');
+      frame.card.style.setProperty('--frame-width', width + 'px');
+      frame.span.setAttribute('d', branchPath(frame.topY, frame.bottomY, x));
+    });
+  }
+
+  function reflowVertical(selected, anchor, animate) {
+    const layout = verticalLayout;
+    if (!layout || !verticalScroll.clientWidth) return;
+    cancelAnimationFrame(layout.animation);
+    layout.viewportWidth = verticalScroll.clientWidth;
+    const target = verticalGeometry(layout, selected);
+    target.positions.forEach(({frame, width}) => {
+      frame.card.classList.toggle('vertical-project--compact', Boolean(selected && frame.card !== selected && width < 112));
+      if (frame.card === selected) {
+        frame.card.style.setProperty('--vertical-open-image-height', Math.max(132, Math.min(380, width * 0.52)) + 'px');
+      }
+    });
+    const startScroll = verticalScroll.scrollLeft;
+    const anchored = target.positions.find(({frame}) => frame.card === anchor);
+    let endScroll = startScroll;
+    if (anchored) {
+      const left = anchored.center - anchored.width / 2;
+      const right = anchored.center + anchored.width / 2;
+      endScroll = Math.max(0, Math.min(left - 4, Math.max(startScroll, right - target.visible + 4)));
+    }
+    const initial = layout.geometry;
+    if (!initial || !animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyVerticalGeometry(layout, target);
+      verticalScroll.scrollLeft = endScroll;
+      return;
+    }
+    const started = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - started) / verticalDuration);
+      const ease = t * t * (3 - 2 * t);
+      const interpolate = (from, to) => from + (to - from) * ease;
+      applyVerticalGeometry(layout, {
+        columns: target.columns.map((width, i) => interpolate(initial.columns[i], width)),
+        positions: target.positions.map((position, i) => ({...position,
+          center: interpolate(initial.positions[i].center, position.center),
+          width: interpolate(initial.positions[i].width, position.width)})),
+      });
+      if (startScroll !== endScroll) verticalScroll.scrollLeft = interpolate(startScroll, endScroll);
+      if (t < 1) layout.animation = requestAnimationFrame(step);
+    }
+    layout.animation = requestAnimationFrame(step);
+  }
+
+  function resizeVertical() {
+    if (!vertical.hidden && verticalLayout?.viewportWidth !== verticalScroll.clientWidth) {
+      reflowVertical(expandedNode, expandedNode, false);
+    }
+  }
+  if (typeof ResizeObserver === 'function') new ResizeObserver(resizeVertical).observe(verticalScroll);
+  else window.addEventListener('resize', resizeVertical);
 
   function updateNodeExpansion(card, open) {
     card.classList.toggle('vertical-project--expanded', open);
@@ -458,12 +585,22 @@
     const details = card.querySelector('.vertical-project__details');
     details.setAttribute('aria-hidden', String(!open));
     details.inert = !open;
+    const image = open ? card.querySelector('.vertical-project__image') : null;
+    if (image?.dataset.fullImage) {
+      const full = new Image();
+      full.addEventListener('load', () => {
+        image.src = full.src;
+        delete image.dataset.fullImage;
+      }, {once: true});
+      full.src = image.dataset.fullImage;
+    }
   }
 
-  function setExpandedNode(next) {
+  function setExpandedNode(next, animate = true) {
     const measuredCard = next || expandedNode;
     if (expandedNode) updateNodeExpansion(expandedNode, false);
     expandedNode = next;
+    reflowVertical(next, measuredCard, animate);
     if (next) updateNodeExpansion(next, true);
     verticalScroll.firstElementChild.classList.toggle('vertical-chart--focused', Boolean(next));
     verticalSize?.disconnect();
@@ -472,8 +609,18 @@
 
   function closeExpandedNode() {
     if (!expandedNode) return;
-    expandedNode.querySelector('.vertical-project__toggle').focus();
+    focusVerticalToggle(expandedNode.querySelector('.vertical-project__toggle'));
     setExpandedNode(null);
+  }
+
+  function focusVerticalToggle(toggle) {
+    toggle.focus({preventScroll: true});
+    const top = toggle.getBoundingClientRect().top;
+    const masthead = document.querySelector('.masthead')?.offsetHeight || 0;
+    if (top < masthead || top > window.innerHeight - 32) {
+      window.scrollBy({top: top - masthead - 12,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    }
   }
 
   vertical.addEventListener('keydown', event => {
@@ -547,10 +694,10 @@
     const list = projects.filter(p => topic === 'all' || String(p.lane) === topic);
     renderJourney(list);
     renderGantt(list);
-    if (view === 'vertical') renderVertical(list);
     journey.hidden = view !== 'journey';
     gantt.hidden = view !== 'gantt';
     vertical.hidden = view !== 'vertical';
+    if (view === 'vertical') renderVertical(list);
     // Open the scrollable chart at the most recent months on narrow screens.
     if (view === 'gantt') ganttScroll.scrollLeft = ganttScroll.scrollWidth - ganttScroll.clientWidth;
     root.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
