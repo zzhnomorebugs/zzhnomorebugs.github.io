@@ -32,7 +32,16 @@
     <div class="timeline-gantt-scroll" id="timeline-gantt-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可横向滚动的项目周期图{% else %}Horizontally scrollable project duration chart{% endif %}" aria-describedby="timeline-gantt-note"></div>
   </section>
   <section id="timeline-vertical" aria-label="{% if is_zh %}三轨时间线{% else %}Three-track timeline{% endif %}" hidden>
-    <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}项目框高度表示时长，含起止月。金棕色虚线表示该方向的空档。有项目的月份等距，所有方向都空闲的时段压缩为斜纹带。点击项目可展开，窄屏可左右滑动。{% else %}Frame height shows project duration, including both endpoint months. A dashed gold line marks a gap in that topic. Active months are evenly spaced. Hatched bands compress breaks shared by all topics. Select a project for details or scroll sideways on narrow screens.{% endif %}</p>
+    <div class="timeline-vertical-options">
+      <p class="timeline-note" id="timeline-vertical-note">{% if is_zh %}项目框高度表示时长，含起止月。金棕色虚线表示该方向的空档。有项目的月份等距，所有方向都空闲的时段压缩为斜纹带。点击项目可展开，窄屏可左右滑动。{% else %}Frame height shows project duration, including both endpoint months. A dashed gold line marks a gap in that topic. Active months are evenly spaced. Hatched bands compress breaks shared by all topics. Select a project for details or scroll sideways on narrow screens.{% endif %}</p>
+      <label for="timeline-motion">{% if is_zh %}展开动画{% else %}Card animation{% endif %}
+        <select id="timeline-motion">
+          <option value="system">{% if is_zh %}跟随系统{% else %}Use system setting{% endif %}</option>
+          <option value="on">{% if is_zh %}始终播放{% else %}Always animate{% endif %}</option>
+          <option value="off">{% if is_zh %}关闭{% else %}Off{% endif %}</option>
+        </select>
+      </label>
+    </div>
     <div class="vertical-scroll" id="timeline-vertical-scroll" tabindex="0" role="region" aria-label="{% if is_zh %}可滚动的三轨时间线{% else %}Scrollable three-track timeline{% endif %}" aria-describedby="timeline-vertical-note"></div>
   </section>
 
