@@ -6,4 +6,4 @@ lang: zh-CN
 lang_switch_url: /travel/
 ---
 
-{% include travel-list.html %}
+{% include travel-covers.html %}

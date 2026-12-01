@@ -1,0 +1,36 @@
+days:
+  - id: part-flights
+    date_en: Apr 20–22
+    date_zh: 4月20–22日
+    label_en: Flying to Rio
+    label_zh: 飞往里约
+  - id: part-conference
+    date_en: Apr 22–26
+    date_zh: 4月22–26日
+    label_en: Conference and meals
+    label_zh: 会场与餐桌
+  - id: part-air
+    date_en: Apr 26
+    date_zh: 4月26日
+    label_en: Rio from above
+    label_zh: 从空中看城市
+  - id: part-sunrise
+    date_en: Apr 26–27
+    date_zh: 4月26–27日
+    label_en: Sunrise on my own
+    label_zh: 独自看日出
+  - id: part-tourist
+    date_en: Apr 27
+    date_zh: 4月27日
+    label_en: Sightseeing
+    label_zh: 旅游特种兵
+  - id: part-last-day
+    date_en: Apr 28
+    date_zh: 4月28日
+    label_en: Last day in Rio
+    label_zh: 最后一天
+  - id: part-return
+    date_en: Apr 28–30
+    date_zh: 4月28–30日
+    label_en: The trip home
+    label_zh: 返程

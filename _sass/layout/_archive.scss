@@ -61,6 +61,71 @@
   }
 }
 
+.travel-covers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1240px;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+
+  li { margin: 0; }
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
+
+.archive .travel-cover {
+  display: block;
+  color: var(--global-text-color);
+  text-decoration: none;
+
+  .travel-cover__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    object-fit: cover;
+    background: #f3ebdf;
+  }
+
+  h2 {
+    border: 0;
+    padding: 0;
+    margin: 0.65rem 0 0.16rem;
+    font-size: clamp(1rem, 1.5vw, 1.22rem);
+    font-weight: 600;
+    line-height: 1.38;
+  }
+
+  p {
+    margin: 0;
+    color: var(--global-text-color-light);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  &:hover {
+    text-decoration: none;
+
+    h2 {
+      color: var(--global-link-color);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+
+    .travel-cover__image { box-shadow: none; }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--global-link-color);
+    outline-offset: 5px;
+  }
+}
+
 .archive__subtitle {
   margin: 1.414em 0 0;
   padding-bottom: 0.5em;

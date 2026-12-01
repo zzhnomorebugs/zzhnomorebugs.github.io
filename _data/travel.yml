@@ -6,7 +6,16 @@
   month:
     en: "July 2026"
     zh: "2026 年 7 月"
-  url: /travel/icml-2026-seoul.html
+  urls:
+    en: /travel/icml-2026-seoul-en.html
+    zh: /travel/icml-2026-seoul.html
+  preview: /travel/media/icml-2026-seoul/preview.webp
+  cover_alt:
+    en: "Watercolor of a tower above the Seoul skyline"
+    zh: "首尔高塔水彩插画"
+  range:
+    en: "July 5–11, 2026"
+    zh: "2026年7月5日至11日"
 
 - title:
     en: "Rio de Janeiro · ICLR 2026"
@@ -16,7 +25,16 @@
   month:
     en: "April 2026"
     zh: "2026 年 4 月"
-  url: /travel/iclr-2026-rio.html
+  urls:
+    en: /travel/iclr-2026-rio-en.html
+    zh: /travel/iclr-2026-rio.html
+  preview: /travel/media/iclr-2026-rio/preview.webp
+  cover_alt:
+    en: "Watercolor of Christ the Redeemer above Rio de Janeiro"
+    zh: "里约山顶基督像水彩插画"
+  range:
+    en: "April 20–30, 2026"
+    zh: "2026年4月20日至30日"
 
 - title:
     en: "Singapore · ICLR 2025"
@@ -26,4 +44,13 @@
   month:
     en: "April 2025"
     zh: "2025 年 4 月"
-  url: /travel/iclr-2025-singapore.html
+  urls:
+    en: /travel/iclr-2025-singapore-en.html
+    zh: /travel/iclr-2025-singapore.html
+  preview: /travel/media/iclr-2025-singapore/preview.webp
+  cover_alt:
+    en: "Watercolor of Marina Bay Sands in Singapore"
+    zh: "新加坡滨海湾金沙水彩插画"
+  range:
+    en: "April 23–29, 2025"
+    zh: "2025年4月23日至29日"

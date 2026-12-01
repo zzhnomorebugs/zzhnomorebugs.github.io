@@ -9,6 +9,10 @@
 {% endif %}
 
 {% assign current_path = page.url | replace: "index.html", "" %}
+{% assign current_nav_path = current_path %}
+{% if page.travel_slug %}
+  {% assign current_nav_path = home_url | append: "travel/" %}
+{% endif %}
 
 <div class="masthead">
   <div class="masthead__inner-wrap">
@@ -28,8 +32,8 @@
               {% assign domain = base_path %}
             {% endif %}
             {% assign link_path = link.url %}
-            <li class="masthead__menu-item{% if current_path == link_path %} is-active{% endif %}">
-              <a href="{{ domain }}{{ link.url }}"{% if current_path == link_path %} aria-current="page"{% endif %}>{{ link.title }}</a>
+            <li class="masthead__menu-item{% if current_nav_path == link_path %} is-active{% endif %}">
+              <a href="{{ domain }}{{ link.url }}"{% if current_path == link_path %} aria-current="page"{% elsif current_nav_path == link_path %} aria-current="location"{% endif %}>{{ link.title }}</a>
             </li>
           {% endfor %}
           {% if page.research_project != true or page.lang_switch_url %}

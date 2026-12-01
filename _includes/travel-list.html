@@ -6,8 +6,9 @@
 
 <ul class="travel-list">
   {% for entry in site.data.travel %}
+    {% assign entry_url = entry.urls[travel_locale] %}
     <li>
-      <a href="{{ base_path }}{{ entry.url }}" hreflang="zh-CN">{{ entry.title[travel_locale] }}</a>
+      <a href="{{ base_path }}{{ entry_url }}" hreflang="{% if travel_locale == "zh" %}zh-CN{% else %}en{% endif %}">{{ entry.title[travel_locale] }}</a>
       <span class="travel-list__meta">
         {% if travel_locale == "zh" %}{{ entry.conference }} · {% endif %}<time datetime="{{ entry.date }}">{{ entry.month[travel_locale] }}</time>
       </span>

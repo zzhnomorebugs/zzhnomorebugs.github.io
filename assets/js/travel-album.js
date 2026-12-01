@@ -1,0 +1,58 @@
+(() => {
+  const header = document.querySelector('.travel-site-header');
+  const navigation = header?.querySelector('.greedy-nav');
+  const toggle = navigation?.querySelector('.greedy-nav__toggle');
+  const dates = document.getElementById('journal-dates');
+  if (!header || !navigation || !toggle || !dates) return;
+
+  const chinese = document.documentElement.lang === 'zh-CN';
+  const mobile = matchMedia('(max-width: 940px)');
+  const setMenu = (open) => {
+    navigation.dataset.travelMenuOpen = String(open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? (chinese ? '关闭菜单' : 'Close menu') : (chinese ? '打开菜单' : 'Open menu'));
+  };
+
+  toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
+  mobile.addEventListener('change', () => setMenu(false));
+  document.addEventListener('click', (event) => {
+    if (!header.contains(event.target) && toggle.getAttribute('aria-expanded') === 'true') setMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+
+  const root = document.documentElement;
+  const summary = dates.querySelector('.travel-date-mobile summary');
+  const measure = () => {
+    root.style.setProperty('--travel-header-height', header.offsetHeight + 'px');
+    root.style.setProperty('--travel-date-height', (summary.offsetHeight ? summary.offsetHeight + 2 : dates.offsetHeight) + 'px');
+  };
+  measure();
+  const resize = new ResizeObserver(measure);
+  resize.observe(header);
+  resize.observe(dates);
+
+  const chapterLinks = [...dates.querySelectorAll('a[href^="#"]')];
+  const updateCurrent = (hash = location.hash) => {
+    for (const link of chapterLinks) {
+      if (link.hash === hash) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    }
+  };
+
+  dates.addEventListener('click', (event) => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor) return;
+    updateCurrent(anchor.hash);
+    anchor.closest('details')?.removeAttribute('open');
+  });
+  window.addEventListener('hashchange', () => updateCurrent());
+  updateCurrent();
+})();

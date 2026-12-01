@@ -1,0 +1,21 @@
+{% assign journal = site.data.journals[page.travel_slug] %}
+{% capture journal_date_links %}
+  <ul class="travel-date-list">
+    {% for item in journal.days %}
+      <li>
+        <a href="#{{ item.id }}">{% if page.lang == "zh-CN" %}
+          {% if item.date_zh and item.date_zh != '' %}<span>{{ item.date_zh }}</span>{% endif %}{{ item.label_zh }}
+        {% else %}
+          {% if item.date_en and item.date_en != '' %}<span>{{ item.date_en }}</span>{% endif %}{{ item.label_en }}
+        {% endif %}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endcapture %}
+<nav id="journal-dates" class="travel-date-nav" aria-label="{% if page.lang == "zh-CN" %}游记日期目录{% else %}Journal dates and chapters{% endif %}">
+  <div class="travel-date-desktop">{{ journal_date_links }}</div>
+  <details class="travel-date-mobile">
+    <summary>{% if page.lang == "zh-CN" %}日期与章节{% else %}Dates and chapters{% endif %}</summary>
+    {{ journal_date_links }}
+  </details>
+</nav>

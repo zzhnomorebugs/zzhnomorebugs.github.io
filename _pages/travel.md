@@ -5,6 +5,4 @@ permalink: /travel/
 lang_switch_url: /zh/travel/
 ---
 
-These photo journals are written in Chinese.
-
-{% include travel-list.html %}
+{% include travel-covers.html %}

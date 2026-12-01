@@ -1,0 +1,16 @@
+{% include base_path %}
+{% assign travel_locale = "en" %}
+{% if page.lang == "zh-CN" %}
+  {% assign travel_locale = "zh" %}
+{% endif %}
+<ul class="travel-covers">
+  {% for entry in site.data.travel %}
+    <li>
+      <a class="travel-cover" href="{{ base_path }}{{ entry.urls[travel_locale] }}">
+        <img class="travel-cover__image" src="{{ base_path }}{{ entry.preview }}" width="820" height="492" decoding="async" alt="{{ entry.cover_alt[travel_locale] | escape }}">
+        <h2>{{ entry.title[travel_locale] }}</h2>
+        <p>{% if travel_locale == "zh" %}{{ entry.conference }} · {% endif %}{{ entry.range[travel_locale] }}</p>
+      </a>
+    </li>
+  {% endfor %}
+</ul>
