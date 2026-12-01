@@ -87,6 +87,14 @@ layout: default
       </ul>
     </section>
 
+    <section class="home-section" aria-labelledby="travel-journals">
+      <div class="home-section__heading">
+        <h2 id="travel-journals">{% if home_lang == "zh" %}旅行札记{% else %}Travel journals{% endif %}</h2>
+        <a class="home-text-link" href="{{ base_path }}{{ home_prefix }}/travel/">{% if home_lang == "zh" %}全部旅行札记{% else %}All travel journals{% endif %}</a>
+      </div>
+      {% include travel-list.html %}
+    </section>
+
     <section class="home-contact" aria-labelledby="get-in-touch">
       <div>
         <h2 id="get-in-touch">{% if home_lang == "zh" %}联系我{% else %}Get in touch{% endif %}</h2>

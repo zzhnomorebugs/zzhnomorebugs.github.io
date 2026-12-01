@@ -1,0 +1,16 @@
+{% include base_path %}
+{% assign travel_locale = "en" %}
+{% if page.lang == "zh-CN" %}
+  {% assign travel_locale = "zh" %}
+{% endif %}
+
+<ul class="travel-list">
+  {% for entry in site.data.travel %}
+    <li>
+      <a href="{{ base_path }}{{ entry.url }}" hreflang="zh-CN">{{ entry.title[travel_locale] }}</a>
+      <span class="travel-list__meta">
+        {% if travel_locale == "zh" %}{{ entry.conference }} · {% endif %}<time datetime="{{ entry.date }}">{{ entry.month[travel_locale] }}</time>
+      </span>
+    </li>
+  {% endfor %}
+</ul>

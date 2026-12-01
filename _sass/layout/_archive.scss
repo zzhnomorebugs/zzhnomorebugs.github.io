@@ -32,6 +32,35 @@
   }
 }
 
+.travel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--global-border-color);
+  }
+
+  a {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .travel-list__meta {
+    font-size: 0.875rem;
+    color: var(--global-text-color-light);
+  }
+}
+
 .archive__subtitle {
   margin: 1.414em 0 0;
   padding-bottom: 0.5em;

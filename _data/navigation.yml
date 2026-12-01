@@ -20,6 +20,9 @@ main:
   # - title: "Scholar's Corner"
   #   url: /scholar/    
     
+  - title: "Travel"
+    url: /travel/
+
   - title: "CV"
     url: /cv/
     
@@ -38,6 +41,9 @@ main_zh:
 
   - title: "时间线"
     url: /zh/timeline/
+
+  - title: "旅行札记"
+    url: /zh/travel/
 
   - title: "简历"
     url: /zh/cv/
