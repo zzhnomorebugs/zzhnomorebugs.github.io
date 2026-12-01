@@ -61,21 +61,20 @@
   }
 }
 
+#main:has(.travel-covers) {
+  max-width: none;
+  padding-inline: clamp(20px, 3.5vw, 48px);
+}
+
 .travel-covers {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  max-width: 1240px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.25rem, 5vw, 4.5rem);
   padding: 0;
   margin: 1.5rem 0 0;
   list-style: none;
 
   li { margin: 0; }
-
-  @media (max-width: 700px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
-  }
 }
 
 .archive .travel-cover {
@@ -96,7 +95,7 @@
     border: 0;
     padding: 0;
     margin: 0.65rem 0 0.16rem;
-    font-size: clamp(1rem, 1.5vw, 1.22rem);
+    font-size: clamp(1.15rem, 2.2vw, 1.75rem);
     font-weight: 600;
     line-height: 1.38;
   }
