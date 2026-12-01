@@ -61,6 +61,11 @@
   }
 }
 
+.archive:has(> .travel-covers) > :is(.page__title, .travel-covers) {
+  max-inline-size: 50rem;
+  margin-inline: auto;
+}
+
 .travel-covers {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
