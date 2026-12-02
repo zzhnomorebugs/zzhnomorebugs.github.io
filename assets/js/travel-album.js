@@ -36,6 +36,35 @@
   resize.observe(header);
   resize.observe(dates);
 
+  const languageLink = navigation.querySelector('.masthead__menu-item--lang a[hreflang]');
+  if (languageLink) {
+    const chapters = [...document.querySelectorAll('main :is(.day, .chapter, .part-divider)[id]')];
+    const photos = [...document.querySelectorAll('main figure[id^="photo-"]')];
+    const setLanguageHash = () => {
+      const hash = location.hash;
+      let id;
+      try {
+        id = decodeURIComponent(hash.slice(1));
+      } catch {
+        // Fall back to the current scroll position for malformed fragments.
+      }
+      if (id && document.getElementById(id)) {
+        languageLink.hash = hash;
+        return;
+      }
+
+      const readingLine = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 1;
+      const photo = photos.find((photo) => {
+        const { top, bottom } = photo.getBoundingClientRect();
+        return top <= readingLine && bottom > readingLine;
+      });
+      const anchor = photo || chapters.findLast((chapter) => chapter.getBoundingClientRect().top <= readingLine);
+      languageLink.hash = anchor?.id || '';
+    };
+    languageLink.addEventListener('click', setLanguageHash);
+    languageLink.addEventListener('auxclick', setLanguageHash);
+  }
+
   const chapterLinks = [...dates.querySelectorAll('a[href^="#"]')];
   const updateCurrent = (hash = location.hash) => {
     for (const link of chapterLinks) {
