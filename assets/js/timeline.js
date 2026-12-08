@@ -232,14 +232,12 @@
     ganttScroll.append(chart);
   }
 
-  function verticalProject(p, {top, bottom, x, slots}, boundaries) {
+  function verticalProject(p, {top, bottom, slots}, boundaries) {
     const card = color(node('article', 'vertical-project'), p.lane);
     card.dataset.project = p.id;
     const duration = bottom - top;
     card.style.setProperty('--frame-top', boundaries[top] + 'px');
     card.style.setProperty('--frame-height', (boundaries[bottom] - boundaries[top]) + 'px');
-    card.style.setProperty('--branch-x', x + '%');
-    card.style.setProperty('--slots', slots);
     if (duration <= 2) card.classList.add('vertical-project--short');
     if (slots > 1) card.classList.add('vertical-project--branched');
     const content = node('div', 'vertical-project__content');
@@ -264,12 +262,19 @@
     }
     const label = node('span', 'vertical-project__label');
     const name = p.shortTitle || p.name;
+    const dates = period(p) + ' · ' + duration + ' ' + words.months;
     toggle.title = name;
+    toggle.setAttribute('aria-label', name + ', ' + dates);
     label.append(node('strong', 'vertical-project__name', name),
-      node('span', 'vertical-project__period', period(p) + ' · ' + duration + ' ' + words.months));
+      node('span', 'vertical-project__period', dates));
+    // Keep both end layouts intact while one label fades into the other.
+    const labels = node('span', 'vertical-project__labels');
+    labels.setAttribute('aria-hidden', 'true');
+    labels.append(label, label.cloneNode(true));
+    label.classList.add('vertical-project__label--visible');
     const chevron = node('span', 'vertical-project__chevron');
     chevron.setAttribute('aria-hidden', 'true');
-    toggle.append(label, chevron);
+    toggle.append(labels, chevron);
 
     details.setAttribute('role', 'region');
     details.setAttribute('aria-labelledby', toggle.id);
@@ -396,9 +401,13 @@
 
   function prepareVerticalTrack({frames, groups, idle}, height) {
     frames.forEach(frame => {
+      frame.content = frame.card.querySelector('.vertical-project__content');
+      frame.labels = [...frame.card.querySelectorAll('.vertical-project__label')];
       frame.labelHeight = parseFloat(getComputedStyle(frame.card).getPropertyValue('--vertical-label-height'));
-      frame.hasThumbnailRow = !frame.card.classList.contains('vertical-project--short') &&
-        Boolean(frame.card.querySelector('.vertical-project__image'));
+      const short = frame.card.classList.contains('vertical-project--short');
+      const hasImage = Boolean(frame.card.querySelector('.vertical-project__image'));
+      frame.hasThumbnailRow = hasImage && !short;
+      frame.hasInlineThumbnail = hasImage && short;
     });
 
     const gaps = [];
@@ -422,8 +431,7 @@
     return ` C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
   }
 
-  function drawVerticalTrack({groups, idle}, restingX) {
-    idle.setAttribute('transform', `translate(${restingX} 0)`);
+  function drawVerticalTrack({groups}, restingX) {
     groups.forEach((group, i) => {
       // Leave space for the branch above each card's current marker.
       const firstPort = Math.min(...group.frames.map(frame => frame.portY));
@@ -501,7 +509,7 @@
         const spine = slots === 1 ? frames[0].span : verticalPath(graph, 'vertical-trunk', index);
         return {frames, slots, spine, top: frames[0].topY, bottom: Math.max(...frames.map(frame => frame.bottomY))};
       });
-      tracks.push({groups, frames: groups.flatMap(group => group.frames), idle: verticalPath(graph, 'vertical-trunk', index)});
+      tracks.push({heading, groups, frames: groups.flatMap(group => group.frames), idle: verticalPath(graph, 'vertical-trunk', index)});
       plot.append(lane);
     });
     if (maxSlots > 2) chart.style.setProperty('--min-lane-width', maxSlots * 145 + 'px');
@@ -510,7 +518,7 @@
     verticalSize?.disconnect();
     verticalScroll.replaceChildren(chart);
     tracks.forEach(track => prepareVerticalTrack(track, time.height));
-    verticalLayout = {chart, plot, tracks, ruler: plot.querySelector('.vertical-scale')};
+    verticalLayout = {chart, header, plot, tracks, ruler: plot.querySelector('.vertical-scale')};
     expandedNode = null;
     if (replacementNode) setExpandedNode(replacementNode, false);
     else {
@@ -569,37 +577,44 @@
           const thumbnailHeight = frame.hasThumbnailRow
             ? Math.max(0, Math.min(compact ? 44 : 150, width * 0.8, height * 0.45, height - frame.labelHeight - 26))
             : 0;
-          positions.push({frame, column: i, center, width, thumbnailHeight, compact});
+          const portY = (frame.topY + frame.bottomY - frame.labelHeight - thumbnailHeight) / 2;
+          positions.push({frame, center, width, portY, thumbnailHeight, compact});
         });
       });
       offset += columns[i];
     });
-    return {columns, positions, visible};
+    return {columns, positions, visible, width};
   }
 
   function applyVerticalGeometry(layout, geometry) {
     layout.geometry = geometry;
-    layout.chart.style.setProperty('--vertical-columns', geometry.columns.map(width => width + 'px').join(' '));
-    let plotWidth = 0;
-    const offsets = geometry.columns.map(width => {
-      const offset = plotWidth;
-      plotWidth += width;
-      return offset;
-    });
-    geometry.positions.forEach(({frame, column, center, width, thumbnailHeight}) => {
+    layout.header.style.gridTemplateColumns = 'var(--vertical-ruler-width) ' + geometry.columns.map(width => width + 'px').join(' ');
+    geometry.positions.forEach(({frame, center, width, portY}) => {
+      if (frame.center !== center) frame.card.style.left = center + 'px';
+      if (frame.width !== width) frame.card.style.width = width + 'px';
+      if (frame.portY !== portY) frame.content.style.top = (portY - frame.topY - 2) + 'px';
       frame.center = center;
       frame.width = width;
-      const portOffset = (frame.bottomY - frame.topY - frame.labelHeight - thumbnailHeight) / 2;
-      frame.portY = frame.topY + portOffset;
-      frame.card.style.setProperty('--vertical-port-offset', portOffset + 'px');
-      frame.card.style.setProperty('--branch-x', (center - offsets[column]) + 'px');
-      frame.card.style.setProperty('--frame-width', width + 'px');
+      frame.portY = portY;
     });
     // SVG and cards now share the same pixel positions, including during a focus transition.
-    layout.tracks.forEach((track, i) => {
-      const restingX = plotWidth / 2 + (i - (layout.tracks.length - 1) / 2) * 14;
-      drawVerticalTrack(track, restingX);
-    });
+    layout.tracks.forEach(track => drawVerticalTrack(track, track.restingX));
+  }
+
+  function sizeVerticalLabel(frame, width, compact, expanded, animate) {
+    const thumbnail = frame.hasInlineThumbnail && !compact && !expanded;
+    if (width === frame.labelWidth && compact === frame.compact && thumbnail === frame.thumbnail) return;
+    const previous = frame.label || frame.labels[0];
+    const label = animate ? frame.labels.find(item => item !== previous) : previous;
+    label.style.width = (width - 2) + 'px';
+    label.classList.toggle('vertical-project__label--compact', compact);
+    label.classList.toggle('vertical-project__label--thumbnail', thumbnail);
+    previous.classList.remove('vertical-project__label--visible');
+    label.classList.add('vertical-project__label--visible');
+    frame.label = label;
+    frame.labelWidth = width;
+    frame.compact = compact;
+    frame.thumbnail = thumbnail;
   }
 
   function reflowVertical(selected, anchor, animate) {
@@ -608,14 +623,19 @@
     cancelAnimationFrame(layout.animation);
     layout.viewportWidth = verticalScroll.clientWidth;
     const target = verticalGeometry(layout, selected);
-    layout.chart.querySelectorAll('.vertical-chart__topic').forEach((heading, i) => {
-      heading.classList.toggle('vertical-chart__topic--focused', layout.tracks[i].frames.some(frame => frame.card === selected));
+    layout.tracks.forEach((track, i) => {
+      track.restingX = target.width / 2 + (i - (layout.tracks.length - 1) / 2) * 14;
+      track.idle.setAttribute('transform', `translate(${track.restingX} 0)`);
+      track.heading.classList.toggle('vertical-chart__topic--focused', track.frames.some(frame => frame.card === selected));
     });
     target.positions.forEach(({frame, width, thumbnailHeight, compact}) => {
+      sizeVerticalLabel(frame, width, compact, frame.card === selected, animate && layout.geometry);
       frame.span.classList.toggle('vertical-span--focused', frame.card === selected);
       frame.card.classList.toggle('vertical-project--compact', compact);
       frame.card.style.setProperty('--vertical-thumbnail-height', thumbnailHeight + 'px');
       if (frame.card === selected) {
+        // The reveal clips this fixed reading width in both directions, including on reversal.
+        frame.card.style.setProperty('--vertical-detail-width', (width - 2) + 'px');
         const openHeight = Math.max(132, thumbnailHeight, Math.min(380, width * 0.52));
         frame.card.style.setProperty('--vertical-open-image-height', openHeight + 'px');
       }
@@ -645,6 +665,8 @@
     const duration = parseFloat(getComputedStyle(layout.chart).getPropertyValue('--vertical-duration')) * factor;
     const motion = {from: previousSelection, factor, eased: 0};
     layout.motion = motion;
+    // Reuse the visible geometry on every tick. A second click starts from this exact frame.
+    const current = {columns: target.columns.slice(), positions: target.positions.map(position => ({...position}))};
     let started;
     function step(now) {
       if (started === undefined) started = now;
@@ -652,13 +674,15 @@
       const ease = t * t * (3 - 2 * t);
       motion.eased = ease;
       const interpolate = (from, to) => from + (to - from) * ease;
-      applyVerticalGeometry(layout, {
-        columns: target.columns.map((width, i) => interpolate(initial.columns[i], width)),
-        positions: target.positions.map((position, i) => ({...position,
-          center: interpolate(initial.positions[i].center, position.center),
-          width: interpolate(initial.positions[i].width, position.width),
-          thumbnailHeight: interpolate(initial.positions[i].thumbnailHeight, position.thumbnailHeight)})),
+      target.columns.forEach((width, i) => { current.columns[i] = interpolate(initial.columns[i], width); });
+      current.positions.forEach((position, i) => {
+        const from = initial.positions[i];
+        const to = target.positions[i];
+        position.center = interpolate(from.center, to.center);
+        position.width = interpolate(from.width, to.width);
+        position.portY = interpolate(from.portY, to.portY);
       });
+      applyVerticalGeometry(layout, current);
       if (startScroll !== endScroll) verticalScroll.scrollLeft = interpolate(startScroll, endScroll);
       if (t < 1) layout.animation = requestAnimationFrame(step);
       else layout.motion = null;

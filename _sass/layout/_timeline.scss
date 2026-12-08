@@ -144,7 +144,7 @@
 }
 .vertical-chart__head, .vertical-chart__plot {
   display: grid;
-  grid-template-columns: var(--vertical-ruler-width) var(--vertical-columns, repeat(var(--lanes), minmax(0, 1fr)));
+  grid-template-columns: var(--vertical-ruler-width) repeat(var(--lanes), minmax(0, 1fr));
 }
 .vertical-chart__head {
   align-items: stretch;
@@ -183,6 +183,7 @@
 }
 .vertical-chart__plot {
   position: relative;
+  grid-template-columns: var(--vertical-ruler-width) minmax(0, 1fr);
   height: var(--plot-height);
   box-shadow: inset 0 -1px var(--global-border-color);
   transition: background-color var(--vertical-motion);
@@ -241,10 +242,13 @@
   white-space: nowrap;
 }
 .vertical-lane {
+  // All lanes share plot coordinates so changing one card never resizes a lane.
+  grid-area: 1 / 2;
   position: relative;
   min-width: 0;
-  container: vertical-lane / inline-size;
+  pointer-events: none;
 }
+.vertical-scale { grid-area: 1 / 1; }
 .vertical-graph {
   position: absolute;
   top: 0;
@@ -263,8 +267,6 @@
 .vertical-project__content {
   position: absolute;
   inset-inline: -1px;
-  // The marker is at the toggle's top edge, inside the frame and content borders.
-  top: calc(var(--vertical-port-offset) - 2px);
   border: 1px solid color-mix(in srgb, var(--topic-color) 28%, var(--global-border-color));
   border-radius: inherit;
   background: var(--global-bg-color);
@@ -278,12 +280,10 @@
   position: absolute;
   z-index: 1;
   top: var(--frame-top);
-  left: var(--branch-x);
-  width: var(--frame-width, min(calc(100% / var(--slots) - var(--vertical-frame-gutter, 12px)), 270px));
   height: var(--frame-height);
   min-width: 0;
   margin: 0;
-  container: vertical-card / inline-size;
+  pointer-events: auto;
   transform: translateX(-50%);
   border: 1px solid color-mix(in srgb, var(--topic-color) 35%, var(--global-border-color));
   border-radius: 8px;
@@ -293,7 +293,7 @@
   cursor: pointer;
   scroll-margin-top: calc(#{$masthead-height} + 12px);
   transition: border-color var(--vertical-motion), background-color var(--vertical-motion),
-    filter var(--vertical-motion), opacity var(--vertical-motion), z-index 0s var(--vertical-layer-delay);
+    opacity var(--vertical-motion), z-index 0s var(--vertical-layer-delay);
 
   &:hover, &:focus-within { border-color: color-mix(in srgb, var(--topic-color) 60%, var(--global-border-color)); }
 
@@ -303,7 +303,7 @@
 }
 .vertical-project--expanded {
   --vertical-period-tint: 14%;
-  --vertical-image-height: var(--vertical-open-image-height, clamp(112px, 68cqw, 210px));
+  --vertical-image-height: var(--vertical-open-image-height);
   z-index: 4;
   border-color: color-mix(in srgb, var(--topic-color) 70%, var(--global-border-color));
   transition-delay: 0s;
@@ -324,9 +324,7 @@
   .vertical-project:not(.vertical-project--expanded) {
     --vertical-layer-delay: 0s;
     opacity: .55;
-    filter: blur(2px) saturate(.65);
-
-    &:has(:focus-visible) { opacity: 1; filter: none; }
+    &:has(:focus-visible) { opacity: 1; }
   }
 }
 .vertical-project--branched { --vertical-label-height: 84px; }
@@ -362,14 +360,33 @@
   &:focus-visible { outline-offset: 2px; }
 }
 .vertical-project--expanded .vertical-project__toggle::before { background: var(--topic-color); }
-.vertical-project__label {
+.vertical-project__labels {
   grid-row: 1;
   grid-column: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  align-self: stretch;
+  contain: strict;
+  overflow: clip;
+}
+.vertical-project__label {
+  grid-area: 1 / 1;
+  display: grid;
   gap: 2px;
-  min-width: 0;
+  box-sizing: border-box;
+  container: vertical-label / inline-size;
   padding: 4px 8px;
-  transition: padding var(--vertical-motion);
+  opacity: 0;
+  transition: opacity 180ms ease-in-out;
+}
+.vertical-project__label--visible {
+  opacity: 1;
+}
+.vertical-project__name, .vertical-project__period,
+.vertical-project__title, .vertical-project__summary {
+  // The site-wide text transition would otherwise tween type metrics on the new layer.
+  transition: none;
 }
 .vertical-project__name {
   display: -webkit-box;
@@ -423,7 +440,7 @@
     transition: padding-bottom var(--vertical-motion);
   }
 
-  .vertical-project__label { padding-inline: 48px 14px; }
+  .vertical-project__label--thumbnail { padding-inline: 48px 14px; }
   .vertical-project__chevron { top: 17px; right: 6px; }
   .vertical-project__image {
     position: absolute;
@@ -450,7 +467,6 @@
 }
 .vertical-project--short.vertical-project--expanded {
   .vertical-project__toggle { padding-bottom: var(--vertical-image-height); }
-  .vertical-project__label { padding-inline-start: 8px; }
   .vertical-project__image {
     top: var(--vertical-label-height);
     width: 100%;
@@ -459,29 +475,19 @@
     border-radius: 0;
   }
 }
-@container vertical-lane (max-width: 326px) {
-  .vertical-project--branched { --vertical-frame-gutter: 8px; }
-}
-@container vertical-card (max-width: 156px) {
-  .vertical-project--branched:not(.vertical-project--short) {
-    .vertical-project__name {
-      -webkit-line-clamp: 3;
-      hyphens: auto;
-    }
-
-    .vertical-project__chevron { right: 5px; }
+@container vertical-label (max-width: 140px) {
+  .vertical-project--branched:not(.vertical-project--short) .vertical-project__name {
+    -webkit-line-clamp: 3;
+    hyphens: auto;
   }
 }
-.vertical-project--compact:not(.vertical-project--expanded) {
-  .vertical-project__label { padding-inline: 5px; }
+.vertical-project__label--compact {
+  padding-inline: 5px;
   .vertical-project__name {
     -webkit-line-clamp: 3;
     hyphens: auto;
   }
-  .vertical-project__chevron { right: 5px; }
-}
-@container vertical-card (max-width: 112px) {
-  .vertical-project--compact .vertical-project__period {
+  .vertical-project__period {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -492,7 +498,9 @@
 }
 .vertical-project__details {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
+  overflow: clip;
   opacity: 0;
   transition: grid-template-rows var(--vertical-motion), opacity var(--vertical-motion);
 }
@@ -502,6 +510,8 @@
 }
 .vertical-project__detail-clip {
   min-height: 0;
+  width: var(--vertical-detail-width, 32rem);
+  container-type: inline-size;
   overflow: hidden;
 }
 .vertical-project__body {
