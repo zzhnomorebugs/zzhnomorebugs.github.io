@@ -1,0 +1,101 @@
+<div class="dns-observe dns-pair" data-dns-scene aria-hidden="false">
+  <div>
+    <strong>{{ copy.history[language] }}</strong>
+    <svg class="dns-orbit" aria-hidden="true"></svg>
+    <svg class="dns-clock" viewBox="0 0 400 28" aria-hidden="true">
+      <path d="M11 14H389" stroke="currentColor" opacity=".45"/>
+      <line data-dns-scan y1="1" y2="27" stroke="var(--dns-teal)" stroke-width="2"/>
+    </svg>
+    <div class="dns-note">{{ copy.samples[language] }} &nbsp;<b data-sample-count></b> / 6</div>
+  </div>
+  <div>
+    <strong>{{ copy.observation[language] }} \(\,c(t_k)\)</strong>
+    <div class="dns-observations">
+      <span>\(t_k\)</span><span>{{ copy.position[language] }} &nbsp; \(1 \ldots 9\)</span>
+      {% for i in (1..6) %}
+      <div data-sample><b></b>{% for j in (1..9) %}<span></span>{% endfor %}</div>
+      {% endfor %}
+    </div>
+    <div class="dns-note">{{ copy.samples_key[language] }}</div>
+  </div>
+</div>
+
+<div class="dns-paths" data-dns-scene aria-hidden="true">
+  <div class="dns-key">
+    <span><i class="dns-dash"></i>{{ copy.control[language] }} \(x_i(t)\)</span>
+    <span><i></i>{{ copy.state[language] }} \(z_i(t)\)</span>
+  </div>
+  <div class="dns-paths-body">
+    <div class="dns-input">\(c(t_k)\)<div class="dns-column" aria-hidden="true"></div></div>
+    <svg viewBox="0 0 50 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 150 H14 Q24 150 24 140 V60 Q24 50 34 50 H49 M0 150H49 M0 150H14 Q24 150 24 160V240 Q24 250 34 250H49" stroke="currentColor" fill="none" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="dns-maps">{% for i in (1..3) %}<span class="dns-c{{ i }}">\(p_{{ i }}\)</span>{% endfor %}</div>
+    <svg class="dns-traces" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="dns-path-labels">{% for i in (1..3) %}<span class="dns-c{{ i }}">\(z_{{ i }}\)<br>\(x_{{ i }}\)</span>{% endfor %}</div>
+  </div>
+  <div class="dns-rule">\(x_i(t_k)=p_i\!\left(c(t_k)\right)\)</div>
+</div>
+
+<div class="dns-interact dns-pair" data-dns-scene aria-hidden="true">
+  <div>
+    <strong>{{ copy.read[language] }}</strong>
+    {% include dns-network.html name="read" %}
+  </div>
+  <div>
+    <strong>{{ copy.heat[language] }} \(A(t)\)</strong>
+    <div class="dns-matrix">
+      <b>\(t=\)<span data-case-time></span></b>
+      {% for i in (1..3) %}<span class="dns-c{{ i }}">\(z_{{ i }}\)</span>{% endfor %}
+      {% for i in (1..3) %}
+        <span class="dns-c{{ i }}">\(z_{{ i }}\)</span>
+        {% for j in (1..3) %}<span data-dns-weight-cell></span>{% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="dns-rule">
+    <div class="dns-sum">
+      <span>\([Az]_2\approx\)</span>
+      <span>{% for i in (1..3) %}{% unless forloop.first %} \(+\) {% endunless %}<span class="dns-c{{ i }}"><b data-factor>0.000</b>\(z_{{ i }}\)</span>{% endfor %}</span>
+    </div>
+    <div class="dns-note">{{ copy.frames[language] }}</div>
+  </div>
+</div>
+
+<div class="dns-update" data-dns-scene aria-hidden="true">
+  <strong>{{ copy.current[language] }} \(\,(z(t),A(t))\)</strong>
+  <div class="dns-lane">
+    <div class="dns-line-title">{{ copy.system[language] }} 2</div>
+    <div class="dns-op">{{ copy.mix[language] }}<span>\([Az]_2\)</span></div>
+    <div class="dns-op">{{ copy.field[language] }}<span>\(F([Az]_2)\)</span></div>
+    <div class="dns-op">{{ copy.drive[language] }}<span>\(\times\,\mathrm{d}x_2\)</span></div>
+    <div class="dns-result">\(\mathrm{d}z_2=F([Az]_2)\,\mathrm{d}x_2\)</div>
+  </div>
+  <div class="dns-lane dns-meta">
+    <div class="dns-line-title">{{ copy.meta[language] }}</div>
+    <div class="dns-op">{{ copy.candidate[language] }}<span>\(g(A,z)\)</span></div>
+    <div class="dns-op">{{ copy.simplex[language] }}<span>\(\Pi_{\mathcal S}\)</span></div>
+    <div class="dns-op">{{ copy.rate[language] }}<span>\(\dot A\)</span></div>
+    <div class="dns-result">\(\dot A=\Pi_{\mathcal S}(A,g(A,z))\)</div>
+  </div>
+  <div class="dns-advance">{{ copy.advance[language] }} \(\ \longrightarrow\ (z(t+\Delta t),A(t+\Delta t))\)</div>
+  <div class="dns-feedback"><span>↻</span> {{ copy.feedback[language] }}</div>
+</div>
+
+<div class="dns-predict dns-pair" data-dns-scene aria-hidden="true">
+  <div>
+    <strong>{{ copy.roles[language] }}</strong>
+    <div class="dns-summary">
+      <svg class="dns-traces" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <span>\(\rightleftarrows\)</span>
+      {% include dns-network.html name="all" %}
+    </div>
+    <div class="dns-readout">\(c(t_k)\xrightarrow{p_i}x_i(t_k)\to x_i(t)\to z_i(t)\)</div>
+    <div class="dns-head">\(z=(z_1,z_2,z_3)\) &nbsp; \(\longrightarrow\) &nbsp; <b>{{ copy.readout[language] }}</b></div>
+  </div>
+  <div>
+    <strong>{{ copy.future[language] }}</strong>
+    <svg class="dns-orbit" aria-hidden="true"></svg>
+    <div class="dns-key"><span><i></i>{{ copy.observed[language] }}</span><span><i class="dns-dash"></i>{{ copy.target[language] }}</span></div>
+  </div>
+</div>

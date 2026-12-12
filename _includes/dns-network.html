@@ -1,0 +1,16 @@
+<div class="dns-network" aria-hidden="true">
+  <svg viewBox="0 0 360 230">
+    <defs>
+      {% for i in (1..3) %}
+      <marker class="dns-c{{ i }}" id="dns-{{ include.name }}-{{ i }}" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" refX="10" refY="6" orient="auto">
+        <path fill="currentColor" d="M0 0L12 6 0 12Z"/>
+      </marker>
+      {% endfor %}
+    </defs>
+    <g data-dns-edges fill="none"></g>
+    <circle class="dns-c1" cx="76" cy="154" r="25"/>
+    <circle class="dns-c2" cx="180" cy="62" r="25"/>
+    <circle class="dns-c3" cx="284" cy="154" r="25"/>
+  </svg>
+  {% for i in (1..3) %}<span class="dns-c{{ i }}">\(z_{{ i }}\)</span>{% endfor %}
+</div>

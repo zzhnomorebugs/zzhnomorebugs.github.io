@@ -1,0 +1,38 @@
+{% assign copy = site.data.dns_animation.ui %}
+{% assign story = site.data.dns_animation[include.kind] %}
+{% assign language = 1 %}{% if page.lang == "zh-CN" %}{% assign language = 0 %}{% endif %}
+<section class="dns-player" data-project-animation data-dns="{{ include.kind }}" hidden
+  id="dns-{{ include.kind }}-animation" aria-labelledby="dns-{{ include.kind }}-title">
+  <h3 id="dns-{{ include.kind }}-title">{{ story.title[language] }}</h3>
+  <p class="dns-intro">{{ story.intro[language] }}</p>
+  <nav class="dns-steps" aria-label="{{ copy.steps[language] }}">
+    {% for step in story.steps %}
+    <button type="button" data-dns-step="{{ step.start }}" data-jump="{{ step.jump }}">
+      <span aria-hidden="true">0{{ forloop.index }}</span>{{ step.name[language] }}
+    </button>
+    {% endfor %}
+  </nav>
+  {% assign cue_index = language | plus: 1 %}
+  <div class="dns-cue">
+    {% for cue in story.cues %}<span data-dns-cue="{{ cue[0] }}" aria-hidden="true">{{ cue[cue_index] }}</span>{% endfor %}
+    {% if story.manual %}<span class="dns-manual">{{ story.manual[language] }}</span>{% endif %}
+  </div>
+  <div class="dns-stage">
+    {% if include.kind == "model" %}{% include dns-model.html %}{% else %}{% include dns-projection.html %}{% endif %}
+  </div>
+  <div class="project-animation-controls">
+    <button class="project-animation-controls__play" type="button" data-dns-toggle
+      data-play="{{ copy.play[language] }}" data-pause="{{ copy.pause[language] }}" data-restart="{{ copy.restart[language] }}">{{ copy.pause[language] }}</button>
+    <button type="button" data-dns-replay>{{ copy.replay[language] }}</button>
+    <div class="project-animation-controls__timeline">
+      <input class="project-animation-controls__progress" type="range" min="0" max="{{ story.duration }}" value="0" step="0.01"
+        data-dns-seek aria-label="{{ copy.progress[language] }}">
+      <span class="project-animation-controls__time" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
+{% if include.kind == "model" %}
+  {% for script in site.data.dns_animation.scripts %}
+    <script defer src="{{ base_path }}/assets/js/{{ script }}.js?v={{ site.time | date: '%s' }}"></script>
+  {% endfor %}
+{% endif %}

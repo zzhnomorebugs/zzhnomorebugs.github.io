@@ -1,6 +1,9 @@
 ---
 ---
 
+@import "dns-player";
+@import "dns-projection";
+
 .decouple-project .retro-hero__title {
   max-width: 980px;
   font-size: clamp(2.1rem, 5.1vw, 4rem);

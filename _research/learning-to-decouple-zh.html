@@ -62,6 +62,7 @@ project_chapters:
   <p class="retro-kicker">Decoupling-based Neural System</p>
   <h2><span class="retro-chapter__number">02</span> 把子系统的状态与交互的状态分别建模</h2>
   <p class="retro-lede">DNS 的解耦发生在潜在特征空间：多个子系统各自接收控制信号、维护隐藏状态；另一个元系统维护它们之间随时间变化的交互权重。</p>
+  {% include dns-player.html kind="model" %}
   <div class="decouple-scheme" aria-label="DNS 的建模流程">
     <div class="decouple-scheme__input"><span>整体观测</span><strong>\(c(t_k)\)</strong><p>多个可学习映射 \(p_i\)，生成不同的控制信号</p></div>
     <div class="decouple-scheme__modules">
@@ -127,6 +128,7 @@ project_chapters:
     <div><h3>DNS：softmax</h3><div class="retro-equation">\[a_j=\frac{\exp(\ell_j)}{\sum_k\exp(\ell_k)}.\]</div><p>有限 logits 对应严格正的权重，适合连续地调整信息分配。它可从熵正则化的优化视角理解，是平滑归一化；对概率向量再应用 softmax，通常仍会改变该向量。</p></div>
     <div><h3>\(\mathrm{DNS}_{\mathrm{G}}\)：sparsemax</h3><div class="retro-equation">\[a=\underset{p\in\Delta}{\arg\min}\ \tfrac12\|p-\ell\|_2^2.\]</div><p>\(\Delta=\{p:p\geq0,\sum_jp_j=1\}\)。这是严格的欧氏投影，已经位于单纯形中的向量保持不变；输出可以包含精确的零，也可能仍然稠密。</p></div>
   </div>
+  {% include dns-player.html kind="projection" %}
   <h3>为什么这种投影适合神经网络？</h3>
   <p>sparsemax 具有阈值形式的闭式解：</p>
   <div class="retro-equation">\[a_j=\max(\ell_j-\tau,0),\qquad \sum_j\max(\ell_j-\tau,0)=1.\]</div>

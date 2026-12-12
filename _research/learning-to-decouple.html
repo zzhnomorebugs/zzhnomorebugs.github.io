@@ -62,6 +62,7 @@ project_chapters:
   <p class="retro-kicker">Decoupling-based Neural System</p>
   <h2><span class="retro-chapter__number">02</span> Model subsystem states and interaction states separately</h2>
   <p class="retro-lede">DNS decouples dynamics in latent feature space: several subsystems each receive a control signal and maintain a hidden state, while a separate meta-system maintains their time-varying interaction weights.</p>
+  {% include dns-player.html kind="model" %}
   <div class="decouple-scheme" aria-label="DNS modeling workflow">
     <div class="decouple-scheme__input"><span>Joint observation</span><strong>\(c(t_k)\)</strong><p>Learnable mappings \(p_i\) produce different control signals</p></div>
     <div class="decouple-scheme__modules">
@@ -127,6 +128,7 @@ project_chapters:
     <div><h3>DNS: softmax</h3><div class="retro-equation">\[a_j=\frac{\exp(\ell_j)}{\sum_k\exp(\ell_k)}.\]</div><p>Finite logits yield strictly positive weights, suitable for adjusting information allocation continuously. Softmax can be understood through entropy-regularized optimization as smooth normalization; applying it to a probability vector generally changes that vector again.</p></div>
     <div><h3>\(\mathrm{DNS}_{\mathrm{G}}\): sparsemax</h3><div class="retro-equation">\[a=\underset{p\in\Delta}{\arg\min}\ \tfrac12\|p-\ell\|_2^2.\]</div><p>\(\Delta=\{p:p\geq0,\sum_jp_j=1\}\). This is a genuine Euclidean projection: vectors already on the simplex remain unchanged. Its output can contain exact zeros, though it may also remain dense.</p></div>
   </div>
+  {% include dns-player.html kind="projection" %}
   <h3>Why is this projection suitable for neural networks?</h3>
   <p>sparsemax has a closed-form thresholding solution:</p>
   <div class="retro-equation">\[a_j=\max(\ell_j-\tau,0),\qquad \sum_j\max(\ell_j-\tau,0)=1.\]</div>

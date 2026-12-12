@@ -1,0 +1,61 @@
+{% assign dns_methods = 'Softmax Sparsemax' | split: ' ' %}
+{% assign dns_zh = false %}
+{% if page.lang == 'zh-CN' %}{% assign dns_zh = true %}{% endif %}
+<div class="dns-pr">
+  <div class="dns-pr-scores" role="group" aria-label="{% if dns_zh %}两种映射共用的得分{% else %}Scores shared by both mappings{% endif %}">
+    {% for i in (1..3) %}
+    <label class="dns-pr-source-{{ i }}">
+      <span>\(\ell_{{ i }}\)</span>
+      <input type="range" data-dns-logit min="-1.5" max="1.5" step="0.001" value="0"
+             aria-label="{% if dns_zh %}模块 {{ i }} 的得分{% else %}Score for module {{ i }}{% endif %}">
+      <b data-dns-score>0.000</b>
+    </label>
+    {% endfor %}
+  </div>
+  <div class="dns-pr-compare">
+    {% for method in dns_methods %}
+    <div class="dns-pr-pane" data-dns-map="{{ method | downcase }}" role="group" aria-label="{{ method }}">
+      <div class="dns-pr-name">
+        <strong>{{ method }}</strong>
+        <span data-dns-place
+          data-inside="{% if dns_zh %}内部{% else %}Interior{% endif %}"
+          data-edge="{% if dns_zh %}边上{% else %}On an edge{% endif %}"
+          data-vertex="{% if dns_zh %}顶点{% else %}At a vertex{% endif %}"></span>
+      </div>
+      <div class="dns-pr-simplex">
+        <svg viewBox="-9 -9 218 192" aria-hidden="true">
+          <path class="dns-pr-bound" d="M0 173.205 100 0 200 173.205Z"/>
+          <path class="dns-pr-grid" d="M25 129.904H175L150 173.205 75 43.301H125L50 173.205 25 129.904M50 86.603H150L100 173.205Z"/>
+          <circle data-dns-dot cx="100" cy="115.47" r="6.5"/>
+        </svg>
+        {% for i in (1..3) %}
+        <span class="dns-pr-source-{{ i }}">\(a_{{ i }}\) <b data-dns-weight>0.333</b></span>
+        {% endfor %}
+      </div>
+      <div class="dns-pr-readout" aria-hidden="true">
+        <svg viewBox="0 0 300 96">
+          <defs>
+            {% for i in (1..3) %}
+            <marker class="dns-pr-source-{{ i }}" id="dns-arrow-{{ method }}-{{ i }}" orient="auto"
+                    markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="5" refY="7">
+              <path d="M0 0 14 7 0 14Z" fill="currentColor"/>
+            </marker>
+            {% endfor %}
+          </defs>
+          <g stroke="currentColor" fill="none">
+            <path data-dns-link class="dns-pr-source-1" d="M55 68H120" marker-end="url(#dns-arrow-{{ method }}-1)"/>
+            <path data-dns-link class="dns-pr-source-2" d="M137 52C96 -3 213 -3 168 46" marker-end="url(#dns-arrow-{{ method }}-2)"/>
+            <path data-dns-link class="dns-pr-source-3" d="M245 68H180" marker-end="url(#dns-arrow-{{ method }}-3)"/>
+          </g>
+          <circle class="dns-pr-source-1" cx="35" cy="68" r="20"/>
+          <circle class="dns-pr-source-2" cx="150" cy="68" r="20"/>
+          <circle class="dns-pr-source-3" cx="265" cy="68" r="20"/>
+        </svg>
+        {% for i in (1..3) %}
+        <span class="dns-pr-source-{{ i }}">\(z_{{ i }}\)</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
