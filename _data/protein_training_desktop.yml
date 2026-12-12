@@ -8,8 +8,8 @@ pretrain:
     - [noisy, 187, 111, 144, 65]
     - [time, 187, 187, 144, 32]
     - [prior, 399, 107, 290, 147]
-    - [prediction, 783, 149, 165, 63]
-    - [loss, 783, 28, 165, 56]
+    - [prediction, 783, 150, 165, 60]
+    - [loss, 783, 30, 165, 51]
   edges:
     - [sample-x, noise, neutral, 'M160 56 H187']
     - [corrupt, noise, state, 'M259 90 V111', 1]
@@ -17,8 +17,8 @@ pretrain:
     - [read-time, model, state, 'M331 203 H399']
     - [prior-output, predict, prior, 'M689 180 H783']
     - [supervise, loss, target, 'M331 56 H783']
-    - [compare, loss, neutral, 'M866 149 V84']
-    - [learn, update, gradient, 'M815 84 V95 H544 V107']
+    - [compare, loss, neutral, 'M866 150 V81']
+    - [learn, update, gradient, 'M815 81 V95 H544 V107']
   labels:
     - [noise, 289, 106]
     - [base, 736, 171]
@@ -32,6 +32,34 @@ adapt:
     - [dataset, 10, 39, 150, 196]
     - [clean, 187, 25, 144, 65]
     - [noisy, 187, 111, 144, 65]
+    - [loss, 783, 17, 165, 51]
+  edges:
+    - [sample-x, noise, neutral, 'M160 56 H187']
+    - [sample-reference, noise, condition, 'M142 235 V249 H187']
+    - [sample-property, noise, condition, 'M105 235 V295 H187']
+    - [corrupt, noise, state, 'M259 90 V111', 1]
+    - [supervise, loss, target, 'M331 56 H351 V24 H764 V43 H783']
+    - [compare, loss, neutral, 'M866 82 V68']
+    - [learn, update, gradient, 'M948 43 H961 V316 H544 V294']
+  labels:
+    - [noise, 289, 106]
+    - [target, 548, 18]
+    - [update, 825, 308]
+generate:
+  width: 970
+  height: 325
+  frame: [390, 30, 359, 273]
+  nodes:
+    - [state, 187, 111, 144, 65]
+    - [sampler, 773, 191, 185, 89]
+  edges:
+    - [sample, sample, loop, 'M866 142 V191']
+    - [return, return, loop, 'M866 280 V315 H68 V144 H187']
+  labels:
+    - [next, 128, 132]
+# The two networks keep their positions when the sampler replaces the loss.
+pair:
+  nodes:
     - [time, 187, 187, 144, 32]
     - [reference, 187, 233, 144, 32]
     - [property, 187, 279, 144, 32]
@@ -39,12 +67,7 @@ adapt:
     - [residual, 443, 205, 202, 89]
     - [sum, 715, 97, 30, 30]
     - [prediction, 783, 82, 165, 60]
-    - [loss, 783, 17, 165, 51]
   edges:
-    - [sample-x, noise, neutral, 'M160 56 H187']
-    - [sample-reference, noise, condition, 'M142 235 V249 H187']
-    - [sample-property, noise, condition, 'M105 235 V295 H187']
-    - [corrupt, noise, state, 'M259 90 V111', 1]
     - [read-state, model, state, 'M331 124 H399']
     - [read-time, model, state, 'M331 193 L399 176']
     - [share-state, model, state, 'M331 166 L443 225']
@@ -54,12 +77,6 @@ adapt:
     - [prior-output, predict, prior, 'M689 112 H715']
     - [add-guidance, predict, residual, 'M645 250 H730 V127']
     - [merged-output, predict, neutral, 'M745 112 H783', 1]
-    - [supervise, loss, target, 'M331 56 H351 V24 H764 V43 H783']
-    - [compare, loss, neutral, 'M866 82 V68']
-    - [learn, update, gradient, 'M948 43 H961 V316 H544 V294']
   labels:
-    - [noise, 289, 106]
     - [base, 725, 88]
-    - [correction, 697, 267]
-    - [target, 548, 18]
-    - [update, 825, 308]
+    - [correction, 688, 268]

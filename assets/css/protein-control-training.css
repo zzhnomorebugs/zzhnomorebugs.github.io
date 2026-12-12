@@ -57,7 +57,7 @@ layout: none
 }
 .protein-training__steps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--retro-line);
 }
 .protein-training__steps button { color: inherit; font: inherit; cursor: pointer; }
@@ -75,6 +75,7 @@ layout: none
   line-height: 1.4;
 }
 .protein-training__steps [data-training-jump="adapt"] { --pt-stage: var(--pt-residual); border-left: 1px solid var(--retro-line); }
+.protein-training__steps [data-training-jump="generate"] { --pt-stage: var(--pt-gradient); border-left: 1px solid var(--retro-line); }
 .protein-training__steps [aria-current="step"] {
   border-top-color: var(--pt-stage);
   color: var(--pt-stage);
@@ -101,7 +102,7 @@ layout: none
 .pt-color--condition { color: var(--pt-condition); }
 .pt-color--neutral { color: var(--pt-ink); }
 .pt-color--target { color: var(--pt-muted); }
-.pt-color--gradient { color: var(--pt-gradient); }
+.pt-color--gradient, .pt-color--loop { color: var(--pt-gradient); }
 .pt-wire { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .pt-wire.pt-color--prior { stroke-width: 4; }
 .pt-wire.pt-color--residual { stroke-width: 2.6; }
@@ -109,16 +110,16 @@ layout: none
 .pt-wire[data-flow-active] { stroke-width: 3; }
 .pt-wire.pt-color--prior[data-flow-active] { stroke-width: 4.5; }
 .pt-node { color: var(--pt-line); --pt-fill: var(--pt-canvas); }
-.pt-node--noisy, .pt-node--time { color: var(--pt-state); --pt-fill: var(--pt-state-fill); }
+.pt-node--state, .pt-node--noisy, .pt-node--time { color: var(--pt-state); --pt-fill: var(--pt-state-fill); }
 .pt-node--prior { color: var(--pt-prior); --pt-fill: var(--pt-prior-fill); }
 .pt-node--residual { color: var(--pt-residual); --pt-fill: var(--pt-residual-fill); }
 .pt-node--reference, .pt-node--property { color: var(--pt-condition); --pt-fill: var(--pt-condition-fill); }
-.pt-node--loss { color: var(--pt-gradient); --pt-fill: var(--pt-loss-fill); }
+.pt-node--sampler, .pt-node--loss { color: var(--pt-gradient); --pt-fill: var(--pt-loss-fill); }
 .pt-node--sum { color: var(--pt-ink); }
 .pt-neurons circle { fill: #fff; }
 .pt-node[data-network-state="trainable"] .pt-neurons circle {
   --pt-phase: 0;
-  fill: hsl(calc(var(--pt-training-hue, 195) + var(--pt-phase)) 78% 56%);
+  fill: hsl(calc(var(--pt-training-hue, 195) + var(--pt-phase)) 62% 57%);
 }
 .pt-node[data-network-state="trainable"] .pt-neurons circle:nth-child(3n+2) { --pt-phase: 42; }
 .pt-node[data-network-state="trainable"] .pt-neurons circle:nth-child(3n) { --pt-phase: 85; }
@@ -160,9 +161,133 @@ layout: none
   .protein-training__view { padding: .4rem .1rem; }
   .protein-training__diagram--desktop { display: none; }
   .protein-training__diagram--mobile { display: block; max-width: 30rem; margin-inline: auto; }
-  .pt-node-title { font-size: 15px; }
+  .pt-node-title { font-size: 16px; }
+  .protein-training__steps button { justify-items: center; align-content: center; padding-inline: .15rem; }
+  .protein-training__steps strong { font-size: clamp(.72rem, 3.55cqw, .89rem); }
+  .protein-training__steps span { font-size: .7rem; }
+  .pt-node--state .pt-node-title,
   .pt-node--clean .pt-node-title,
   .pt-node--residual .pt-node-title { font-size: 13px; }
-  .pt-node-detail, .pt-status { font-size: 13px; }
+  .pt-node-detail, .pt-status { font-size: 14px; }
   .protein-training__diagram .pt-edge-label { font-size: 12px; }
+}
+
+/* Shared positions keep the same content unless a stage changes its meaning. */
+.protein-training [data-handoff="training"] :is(
+  [data-dataset-content], .pt-status, .pt-frost, .pt-token, .pt-label--base,
+  .pt-label--target, .pt-label--update, [data-flow-edge="learn"],
+  [data-flow-edge="prior-output"], [data-flow-edge="merged-output"], .pt-node--sum
+),
+.protein-training [data-handoff="generation"] :is(
+  .pt-node--dataset, .pt-node--clean, .pt-node--noisy text, .pt-token, .pt-node--state text,
+  .pt-node--loss, .pt-node--sampler, .pt-node--residual :is(.pt-status, .pt-frost),
+  .pt-edge-label:not(.pt-label--base, .pt-label--correction),
+  [data-flow-edge]:is([data-beat="noise"], [data-beat="loss"], [data-beat="update"],
+    [data-beat="sample"], [data-beat="return"])
+) { opacity: var(--pt-replace); }
+
+.protein-training [data-handoff="training"] .pt-edge-label:not(.pt-label--noise) {
+  opacity: calc(3 * var(--pt-replace) - 2);
+}
+
+/* The two rows reserve the same space throughout playback, even as the
+   three training cues give way to the worked example. */
+.protein-training[data-training-ready] .pt-detail { grid-area: 2 / 1; }
+/* Global text transitions must not blend two sets of labels on seek. */
+.protein-training .pt-detail * { transition: none; }
+.pt-detail[aria-hidden="true"], .pt-example__cue > [aria-hidden="true"] { visibility: hidden; opacity: 0; }
+.pt-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  border-block: 1px solid var(--retro-line);
+  background: var(--pt-frame);
+  padding: .6rem .9rem;
+  gap: 1rem;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.pt-step { display: grid; gap: .35rem; color: var(--pt-muted); }
+.pt-step strong { color: inherit; font-weight: 600; }
+[data-training-detail="pretrain"] { --pt-focus: var(--pt-prior); }
+[data-training-detail="adapt"] { --pt-focus: var(--pt-residual); }
+[data-focus="noise"] [data-training-step="noise"],
+[data-focus="predict"] [data-training-step="predict"],
+[data-focus="update"] [data-training-step="update"] { color: var(--pt-ink); }
+.pt-step strong::before {
+  content: "";
+  display: inline-block;
+  width: .4rem;
+  height: .4rem;
+  margin-right: .45rem;
+  border-radius: 50%;
+  background: var(--pt-line);
+}
+[data-focus="noise"] [data-training-step="noise"] strong::before,
+[data-focus="predict"] [data-training-step="predict"] strong::before,
+[data-focus="update"] [data-training-step="update"] strong::before { background: var(--pt-focus); }
+.pt-structure path { stroke-opacity: .18; }
+.pt-structure .pt-neurons { opacity: .74; }
+.pt-wire:where([data-flow-edge]:not([data-flow-active], .pt-color--loop)) { opacity: .74; }
+.pt-wire.pt-color--loop { stroke-width: 2.5; }
+.protein-training__diagram .pt-label--next { fill: var(--pt-gradient); }
+.pt-node--sampler, .pt-wire[data-flow-edge="sample"] { opacity: calc(.34 + .66 * var(--pt-sample, 1)); }
+.pt-label--next, .pt-wire[data-flow-edge="return"] { opacity: calc(.34 + .66 * var(--pt-return, 1)); }
+.pt-example {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: .25rem 1rem;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.pt-example__heading { display: grid; gap: .45rem; }
+.pt-example__heading strong { color: var(--pt-gradient); }
+.pt-example__cue { display: grid; color: var(--pt-muted); grid-column: 1 / -1; text-align: center; }
+.pt-example__cue > span { grid-area: 1 / 1; }
+.pt-example__row {
+  display: grid;
+  grid-template-columns: 10fr 10fr 14fr 10fr 28fr 28fr;
+  align-items: center;
+  gap: .35rem;
+  text-align: center;
+  padding-block: .15rem;
+}
+.pt-example__row [role="columnheader"] { color: var(--pt-muted); font-size: .75rem; }
+.pt-equation { white-space: nowrap; }
+.pt-prior-term, [data-logit="prior"] { color: var(--pt-prior); }
+.pt-residual-term, [data-logit="residual"] { color: var(--pt-residual); opacity: var(--pt-res, 1); }
+[data-logit="sum"] { opacity: var(--pt-sum, 1); }
+.pt-bar {
+  display: grid;
+  grid-template-columns: 1fr 3.4em;
+  gap: .4rem;
+  text-align: right;
+  align-items: center;
+}
+.pt-bar::before {
+  content: "";
+  height: .45rem;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pt-bar) var(--pt-prob), var(--pt-state-fill) var(--pt-prob));
+}
+[data-prior-prob] { --pt-bar: var(--pt-prior); }
+.pt-equation [data-normalize], [data-guided-prob] { --pt-bar: var(--pt-gradient); opacity: var(--pt-result, 1); }
+.retro-project .protein-training__controls { margin-block: .55rem; }
+.retro-project .protein-training__controls .project-animation-controls__progress { max-width: none; }
+
+@container (max-width: 43rem) {
+  .pt-detail { grid-template-columns: 1fr; gap: .38rem; padding: .45rem .5rem; font-size: .76rem; }
+  .pt-step { grid-template-columns: 30% 1fr; gap: .45rem; align-items: baseline; }
+  .pt-step strong::before { margin-right: .2rem; width: .3rem; height: .3rem; }
+  .pt-example { grid-template-columns: 1fr; gap: .25rem; }
+  .pt-example__heading { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: .2rem; }
+  .pt-example__cue { text-wrap: balance; }
+  .pt-example__row { gap: .18rem; grid-template-columns: 11fr 11fr 17fr 10fr 26fr 25fr; }
+  .pt-example__row [role="columnheader"] { font-size: clamp(.65rem, 3.2cqw, .75rem); }
+  .pt-example__row [role="columnheader"]:nth-child(3) { overflow-wrap: normal; }
+  .pt-bar { grid-template-columns: 1fr; gap: .12rem; text-align: center; }
+  .pt-bar::before { height: .3rem; grid-row: 2; }
+  .protein-training__controls { padding-inline: .5rem; }
+  .protein-training__controls .project-animation-controls__timeline { flex-basis: 6rem; }
 }

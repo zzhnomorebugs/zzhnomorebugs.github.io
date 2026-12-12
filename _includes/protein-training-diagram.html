@@ -1,13 +1,23 @@
 {% assign diagram_id = 'pt-' | append: stage.id | append: '-' | append: size %}
+{% assign nodes = geometry.nodes %}
+{% assign edges = geometry.edges %}
+{% assign labels = geometry.labels %}
+{% if stage.id != 'pretrain' %}
+  {% assign nodes = nodes | concat: layout_data.pair.nodes %}
+  {% assign edges = edges | concat: layout_data.pair.edges %}
+  {% assign labels = labels | concat: layout_data.pair.labels %}
+{% endif %}
 <svg class="protein-training__diagram protein-training__diagram--{{ size }}" data-training-diagram="{{ size }}"
      viewBox="0 0 {{ geometry.width }} {{ geometry.height }}" role="img" aria-labelledby="{{ diagram_id }}-title {{ diagram_id }}-desc">
   <title id="{{ diagram_id }}-title">{{ stage.name }} · {{ stage.title | strip_html }}</title>
   <desc id="{{ diagram_id }}-desc">{{ stage.description }}</desc>
   <defs>
+    {% if stage.id != 'generate' %}
     <filter id="{{ diagram_id }}-noise" filterUnits="userSpaceOnUse" x="-15" y="-22" width="116" height="44">
       <feGaussianBlur data-noise-blur stdDeviation="3"/>
     </filter>
-    {% if stage.id == 'adapt' %}
+    {% endif %}
+    {% if stage.id != 'pretrain' %}
     <linearGradient id="{{ diagram_id }}-ice" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#f1fcff" stop-opacity=".58"/>
       <stop offset=".35" stop-color="#8cd8f5" stop-opacity=".24"/>
@@ -15,7 +25,7 @@
       <stop offset="1" stop-color="#48a4d2" stop-opacity=".42"/>
     </linearGradient>
     {% endif %}
-    {% assign wire_styles = 'state prior residual condition neutral target gradient' | split: ' ' %}
+    {% assign wire_styles = 'state prior residual condition neutral target gradient loop' | split: ' ' %}
     {% for style in wire_styles %}
     <marker id="{{ diagram_id }}-arrow-{{ style }}" viewBox="0 0 9 8" refX="8.5" refY="4"
       markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
@@ -26,27 +36,50 @@
   {% if geometry.frame %}
   <rect class="pt-network-frame" x="{{ geometry.frame[0] }}" y="{{ geometry.frame[1] }}" width="{{ geometry.frame[2] }}" height="{{ geometry.frame[3] }}" rx="6"/>
   {% endif %}
-  {% for edge in geometry.edges %}
-  <path data-flow-edge="{{ edge[0] }}" data-beat="{{ edge[1] }}" data-order="{{ edge[4] | default: 0 }}"
+  {% for edge in edges %}
+  {% assign edge_beat = edge[1] %}
+  {% assign edge_order = edge[4] | default: 0 %}
+  {% if stage.id == 'generate' %}
+    {% case edge[0] %}
+    {% when 'read-state', 'read-time', 'prior-output' %}{% assign edge_beat = 'prior' %}
+    {% when 'share-state', 'share-time', 'reference-input', 'property-input', 'add-guidance' %}{% assign edge_beat = 'residual' %}
+    {% when 'merged-output' %}{% assign edge_beat = 'normalize' %}
+    {% endcase %}
+    {% if edge[0] == 'prior-output' or edge[0] == 'add-guidance' %}{% assign edge_order = 1 %}{% endif %}
+  {% endif %}
+  <path data-flow-edge="{{ edge[0] }}" data-beat="{{ edge_beat }}" data-order="{{ edge_order }}"
     class="pt-wire pt-color--{{ edge[2] }}" d="{{ edge[3] }}" marker-end="url(#{{ diagram_id }}-arrow-{{ edge[2] }})"/>
   {% endfor %}
-  {% for label in geometry.labels %}
-  <text class="pt-edge-label pt-label--{{ label[0] }}" x="{{ label[1] }}" y="{{ label[2] }}">{{ training[label[0]] }}{% if label[0] == 'target' %} <tspan class="pt-math">x</tspan>{% endif %}</text>
+  {% for label in labels %}
+  {% assign label_key = label[0] %}
+  <text class="pt-edge-label pt-label--{{ label[0] }}" x="{{ label[1] }}" y="{{ label[2] }}">{{ training[label_key] }}{% if label[0] == 'target' %} <tspan class="pt-math">x</tspan>{% endif %}</text>
   {% endfor %}
-  {% for node in geometry.nodes %}
+  {% for node in nodes %}
   {% assign kind = node[0] %}
   {% assign w = node[3] %}
   {% assign h = node[4] %}
   {% assign mid = w | divided_by: 2.0 %}
   {% assign cy = h | divided_by: 2.0 %}
+  {% assign beat = 'model' %}
   {% case kind %}
   {% when 'dataset', 'clean', 'noisy' %}{% assign beat = 'noise' %}
   {% when 'sum', 'prediction' %}{% assign beat = 'predict' %}
   {% when 'loss' %}{% assign beat = 'loss' %}
-  {% else %}{% assign beat = 'model' %}
   {% endcase %}
+  {% if stage.id == 'generate' %}
+    {% case kind %}
+    {% when 'time', 'prior' %}{% assign beat = 'prior' %}
+    {% when 'reference', 'property', 'residual', 'sum' %}{% assign beat = 'residual' %}
+    {% when 'prediction' %}{% assign beat = 'normalize' %}
+    {% when 'sampler' %}{% assign beat = 'sample' %}
+    {% when 'state' %}{% assign beat = 'return' %}
+    {% endcase %}
+  {% endif %}
+  {% assign frozen = false %}
+  {% if stage.id == 'generate' %}{% assign frozen = true %}
+  {% elsif kind == 'prior' and stage.id == 'adapt' %}{% assign frozen = true %}{% endif %}
   <g data-flow-node="{{ kind }}" data-beat="{{ beat }}" class="pt-node pt-node--{{ kind }}"
-    {% if kind == 'prior' or kind == 'residual' %}data-network-state="{% if kind == 'prior' and stage.id == 'adapt' %}frozen{% else %}trainable{% endif %}"{% endif %}
+    {% if kind == 'prior' or kind == 'residual' %}data-network-state="{% if frozen %}frozen{% else %}trainable{% endif %}"{% endif %}
     transform="translate({{ node[1] }} {{ node[2] }})">
     {% if kind == 'sum' %}
       <circle class="pt-box" cx="{{ mid }}" cy="{{ cy }}" r="{{ mid }}"/>
@@ -72,27 +105,34 @@
         </g>
       </g>
     {% when 'prior', 'residual' %}
-      {% if kind == 'prior' and stage.id == 'adapt' %}
+      {% if frozen %}
       <svg data-frozen-overlay aria-hidden="true" x="2" y="2" width="{{ w | minus: 4 }}" height="{{ h | minus: 4 }}"
            viewBox="0 0 320 116" preserveAspectRatio="none" pointer-events="none">
         <rect x="0" y="0" width="320" height="116" rx="4" fill="url(#{{ diagram_id }}-ice)"/>
         <path d="M2 2 H91 L59 11 H11 L4 47Z M318 3 V66 L308 39 V12 L284 6Z" fill="#fff" opacity=".46"/>
         <path d="M1 113 L18 87 12 106 50 114Z M318 114 H234 L273 105 307 105 316 73Z" fill="#56b6df" opacity=".34"/>
         <path d="M9 71 V13 H48 M271 109 H310 L314 89" fill="none" stroke="#e9fbff" stroke-width="1.7" stroke-linecap="round"/>
-        <g transform="translate(299 19)" fill="none" stroke="currentColor" stroke-width="1.35" opacity=".75" stroke-linecap="round">
-          <path d="M0 -9 V9 M-7.8 -4.5 L7.8 4.5 M-7.8 4.5 L7.8 -4.5 M-2.5 -6 L0 -4 2.5 -6 M-2.5 6 L0 4 2.5 6"/>
-          <path d="M-5.8 -5.5 L-4 -2.3 -7 -2.4 M5.8 5.5 L4 2.3 7 2.4 M5.8 -5.5 L4 -2.3 7 -2.4 M-5.8 5.5 L-4 2.3 -7 2.4"/>
-        </g>
       </svg>
+      <g class="pt-frost" transform="translate({{ w | minus: 19 }} {{ h | minus: 16 }})" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M0 -9 V9 M-7.8 -4.5 L7.8 4.5 M-7.8 4.5 L7.8 -4.5 M-2.5 -6 L0 -4 2.5 -6 M-2.5 6 L0 4 2.5 6"/>
+        <path d="M-5.8 -5.5 L-4 -2.3 -7 -2.4 M5.8 5.5 L4 2.3 7 2.4 M5.8 -5.5 L4 -2.3 7 -2.4 M-5.8 5.5 L-4 2.3 -7 2.4"/>
+      </g>
       {% endif %}
       <g {% if kind == 'prior' %}data-prior-title {% endif %}transform="translate({{ mid }} 20)">
         <text class="pt-node-title" x="0" y="0">{{ training[kind] }} <tspan class="pt-math">{% if kind == 'prior' %}f{% else %}g{% endif %}</tspan></text>
       </g>
-      <svg x="8" y="27" width="{{ w | minus: 16 }}" height="{{ h | minus: 49 }}"
+      <svg class="pt-structure" x="8" y="27" width="{{ w | minus: 16 }}" height="{{ h | minus: 49 }}"
         viewBox="{% if kind == 'prior' %}360 113 300 124{% else %}416 365 188 50{% endif %}" aria-hidden="true">
         {% include protein-training-network-symbols.html %}
       </svg>
-      <text class="pt-status" x="{{ mid }}" y="{{ h | minus: 8 }}">{% if kind == 'prior' and stage.id == 'adapt' %}{{ training.frozen }}{% else %}{{ training.trainable }}{% endif %}</text>
+      <text class="pt-status" x="{{ mid }}" y="{{ h | minus: 8 }}">{% if frozen %}{{ training.frozen }}{% else %}{{ training.trainable }}{% endif %}</text>
+    {% when 'state' %}
+      <text class="pt-node-title" x="{{ mid }}" y="{{ cy | minus: 4 }}">{{ training.state }}</text>
+      <text class="pt-node-detail pt-math" x="{{ mid }}" y="{{ cy | plus: 18 }}">s<tspan class="pt-sub">t</tspan></text>
+    {% when 'sampler' %}
+      <text class="pt-node-title" x="{{ mid }}" y="24">{{ training.sampler }}</text>
+      <text class="pt-node-detail" x="{{ mid }}" y="49">{{ training.belief }}</text>
+      <text class="pt-node-detail" x="{{ mid }}" y="71">{{ training.rates }}</text>
     {% when 'time' %}
       <text class="pt-node-detail{% if w < 118 %} pt-node-detail--compact{% endif %}" x="{{ mid }}" y="{{ cy | plus: 4 }}">{{ training.time }} <tspan class="pt-math">t</tspan></text>
     {% when 'reference' %}

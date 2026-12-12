@@ -205,12 +205,15 @@ function protein(language) {
     window.proteinTrainingEffects = () => ({ render() {} });
     window.proteinTrainingTransition = () => () => {};
     const steps = [];
-    const views = ['pretrain', 'adapt'].map(id => {
+    const views = ['pretrain', 'adapt', 'generate'].map(id => {
       const view = new Element();
       view.dataset.trainingView = id;
       view.setAttribute('aria-label', language + ' ' + id);
       const button = new Element();
       steps.push(button);
+      const detail = new Element();
+      detail.style = {};
+      root.elements.set('[data-training-detail="' + id + '"]', detail);
       root.elements.set('[data-training-jump="' + id + '"]', button);
       return view;
     });
@@ -370,6 +373,28 @@ for (const language of Object.keys(labels)) {
     assert.equal(views[0].inert, true);
     assert.equal(views[1].inert, false);
     assert.equal(timeline.paused(), true);
+
+    steps[2].emit('click');
+    page.transition.totalProgress(0.5);
+    assert.equal(root.dataset.trainingPart, 'transition');
+    page.transition.totalProgress(1);
+    assert.equal(root.dataset.trainingPart, 'normalize');
+    timeline.time(timeline.labels.generate);
+    assert.equal(root.dataset.trainingPart, 'prior');
+    assert.equal(views[2].inert, false);
+    assert.equal(views[1].inert, true);
+    for (const beat of ['residual', 'normalize', 'sample', 'return']) {
+      timeline.time(timeline.labels['generate-' + beat] + 0.5);
+      assert.equal(root.dataset.trainingPart, beat);
+    }
+    steps[0].emit('click');
+    page.transition.totalProgress(0.25);
+    assert.equal(root.dataset.trainingPart, 'transition');
+    progress.value = timeline.labels['adapt-update'];
+    progress.emit('input');
+    assert.equal(root.dataset.trainingStage, 'adapt');
+    assert.equal(root.dataset.trainingPart, 'update');
+    assert.equal(views[2].inert, true);
 
     progress.value = 2;
     progress.emit('input');

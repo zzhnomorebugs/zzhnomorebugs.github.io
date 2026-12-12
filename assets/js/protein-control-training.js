@@ -1,18 +1,28 @@
 (function () {
   "use strict";
 
-  // The five beats share a clock, including when the reader scrubs backwards.
-  const beats = [
+  const training = [
     { id: "noise", duration: 2.2 },
     { id: "model", duration: 1.9 },
     { id: "predict", duration: 2.4 },
     { id: "loss", duration: 1.5 },
     { id: "update", duration: 2.0 }
   ];
+  const generation = [
+    { id: "prior", duration: 2.6 },
+    { id: "residual", duration: 2.7 },
+    { id: "normalize", duration: 2.6 },
+    { id: "sample", duration: 2.3 },
+    { id: "return", duration: 2.8 }
+  ];
   const segment = 0.11;
   const transitionDuration = 1.2;
 
-  function collectStage(view, button) {
+  function collectStage(root, view) {
+    const id = view.dataset.trainingView;
+    const button = root.querySelector('[data-training-jump="' + id + '"]');
+    const detail = root.querySelector('[data-training-detail="' + id + '"]');
+    const beats = id === "generate" ? generation : training;
     const diagrams = window.d3.select(view).selectAll("[data-training-diagram]");
     const marks = diagrams.selectAll("[data-flow-node], path[data-flow-edge]");
     const edges = diagrams.selectAll("path[data-flow-edge]");
@@ -37,11 +47,10 @@
       .style("opacity", 0);
 
     return {
-      id: view.dataset.trainingView,
-      view,
+      id, view, detail,
       button,
       label: view.getAttribute("aria-label") || button.textContent.trim(),
-      effects: window.proteinTrainingEffects(view),
+      effects: window.proteinTrainingEffects(view, detail),
       beats: beats.map(beat => {
         const packets = pulses.filter(d => d.beat === beat.id);
         const orders = [...new Set(packets.data().map(d => d.order))].sort((a, b) => a - b);
@@ -71,45 +80,46 @@
   function init(root) {
     const play = root.querySelector("[data-training-play]");
     const slider = root.querySelector("[data-training-progress]");
-    const stages = Array.from(root.querySelectorAll("[data-training-view]"), view =>
-      collectStage(view, root.querySelector('[data-training-jump="' + view.dataset.trainingView + '"]'))
-    );
-    const clock = { beat: 0, mix: 0 };
+    const stages = Array.from(root.querySelectorAll("[data-training-view]"), view => collectStage(root, view));
+    const clock = { position: 0, beat: 0 };
     const timeline = window.gsap.timeline({ paused: true, defaults: { ease: "none" } });
+    const morph = window.proteinTrainingTransition(...stages.map(stage => stage.view));
     const frames = [];
-    const morph = window.proteinTrainingTransition(stages[0].view, stages[1].view);
+    const handoffs = [];
 
     stages.forEach((stage, index) => {
-      if (index === 1) {
-        timeline.addLabel("handoff").to(clock, { mix: 1, duration: transitionDuration, ease: "sine.inOut" });
+      if (index) {
+        handoffs.push(timeline.duration());
+        timeline.to(clock, { position: index, duration: transitionDuration });
       }
+      stage.start = timeline.duration();
       timeline.addLabel(stage.id);
-      stage.beats.forEach(beat => {
-        const label = stage.id + "-" + beat.id;
-        frames.push({ stage, beat });
-        timeline.addLabel(label).to(clock, { beat: frames.length, duration: beat.duration }, label);
+      stage.beats.forEach((beat, localIndex) => {
+        frames.push({ beat, localIndex });
+        timeline.addLabel(stage.id + "-" + beat.id).to(clock, { beat: frames.length, duration: beat.duration });
       });
+      stage.end = timeline.duration();
+      stage.lastFrame = frames.length - 1;
     });
 
     const end = timeline.duration();
-    const handoff = timeline.labels.handoff;
-    const adapted = timeline.labels[stages[1].id];
     slider.max = end;
     let activeFrame;
     let activeStage;
-    let inTransition = false;
+    let lastHandoff;
     let lastTenth = -1;
     let playback;
     let jumpTween;
 
     function render() {
       const time = timeline.time();
-      const between = time > handoff && time < adapted;
-      const amount = clock.mix;
-      const index = time <= handoff ? Math.min(Math.floor(clock.beat), beats.length - 1) :
-        Math.min(Math.floor(clock.beat), frames.length - 1);
+      const left = Math.floor(clock.position);
+      const fraction = clock.position - left;
+      const mix = (1 - Math.cos(Math.PI * fraction)) / 2;
+      const between = fraction > 0;
+      const stage = stages[Math.round(clock.position)];
+      const index = Math.min(Math.floor(clock.beat), stage.lastFrame);
       const frame = frames[index];
-      const stage = between ? stages[amount < .5 ? 0 : 1] : frame.stage;
       const progress = clock.beat - index;
 
       if (activeStage !== stage) {
@@ -119,6 +129,8 @@
           const active = item === stage;
           item.view.setAttribute("aria-hidden", String(!active));
           item.view.inert = !active;
+          item.detail.setAttribute("aria-hidden", String(!active));
+          if (!active) item.detail.style.opacity = "";
           if (active) item.button.setAttribute("aria-current", "step");
           else item.button.removeAttribute("aria-current");
         });
@@ -134,18 +146,24 @@
         if (next) next.beat.marks.attr("data-flow-active", "");
         activeFrame = next;
       }
-      morph(amount);
-      root.dataset.stageMix = String(amount);
+      morph(left + mix);
+      root.dataset.stageMix = String(between ? mix : Math.min(1, left));
+      if (between || lastHandoff != null) {
+        stage.detail.style.opacity = between ? String(0.55 + 0.45 * Math.abs(1 - 2 * mix)) : "";
+      }
       if (between) {
-        if (!inTransition) {
-          stages[0].effects.render("update", 1, handoff);
-          stages[1].effects.render("noise", 0, 0);
+        // A backwards seek into a handoff must show the same two poses.
+        if (lastHandoff !== left) {
+          const before = stages[left], after = stages[left + 1];
+          before.effects.render("update", 1, before.end - before.start);
+          after.effects.render(after.beats[0].id, 0, 0);
         }
+        lastHandoff = left;
       } else {
-        stage.effects.render(frame.beat.id, progress, time - timeline.labels[stage.id]);
+        lastHandoff = null;
+        stage.effects.render(frame.beat.id, progress, time - stage.start, frame.localIndex);
         drawPackets(frame.beat, progress);
       }
-      inTransition = between;
       const tenth = Math.round(time * 10);
       if (lastTenth !== tenth) {
         lastTenth = tenth;
@@ -171,25 +189,32 @@
       setPlaying(false);
     }
 
-    // A tab jump plays just the handoff section, forwards or backwards, then
-    // rests on the selected stage. Further input starts from the current pose.
+    // Traverse only the handoffs on a jump. Skipping the other beats keeps
+    // the diagram reversible even when the user interrupts a previous jump.
     function selectStage(stage, resume = false) {
-      const destination = timeline.labels[stage.id];
-      const target = stage === stages[0] ? handoff : adapted;
-      const from = Math.min(adapted, Math.max(handoff, timeline.time()));
-      if (Math.abs(from - target) < .001) {
-        seek(destination);
+      const target = stages.indexOf(stage);
+      const cursor = { position: clock.position };
+      function land() {
+        jumpTween = null;
+        // A direct jump shows the completed comparison. Continuous playback
+        // reveals the base, correction and normalization one at a time.
+        seek(stage.id === "generate" ? timeline.labels["generate-sample"] - 0.5 : stage.start);
         if (resume) playback.play();
+      }
+      if (Math.abs(cursor.position - target) < .001) {
+        if (jumpTween) jumpTween.kill();
+        land();
         return;
       }
-      seek(from);
-      jumpTween = window.gsap.to(timeline, {
-        time: target, duration: Math.abs(target - from), ease: "none", paused: true,
-        onComplete: () => {
-          jumpTween = null;
-          seek(destination);
-          if (resume) playback.play();
-        }
+      seek(timeline.time());
+      jumpTween = window.gsap.to(cursor, {
+        position: target, duration: Math.abs(target - cursor.position) * transitionDuration,
+        ease: "none", paused: true,
+        onUpdate: () => {
+          const i = Math.min(Math.floor(cursor.position), handoffs.length - 1);
+          timeline.time(handoffs[i] + (cursor.position - i) * transitionDuration);
+        },
+        onComplete: land
       });
       playback.play();
     }

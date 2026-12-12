@@ -5,22 +5,34 @@
   <div class="protein-training__panel">
     <div class="protein-training__steps" role="group" aria-label="{{ training.stages_label }}" data-training-controls hidden>
       {% for stage in training.stages %}
-      <button type="button" data-training-jump="{{ stage.id }}" aria-controls="training-view-{{ stage.id }}">
+      <button type="button" data-training-jump="{{ stage.id }}" aria-controls="training-view-{{ stage.id }} training-detail-{{ stage.id }}">
         <span>{{ stage.name }}</span><strong>{{ stage.title }}</strong>
       </button>
       {% endfor %}
     </div>
     <div class="protein-training__views">
       {% for stage in training.stages %}
-      <section class="protein-training__view" id="training-view-{{ stage.id }}" data-training-view="{{ stage.id }}" aria-label="{{ stage.name }}">
+      <section class="protein-training__view" id="training-view-{{ stage.id }}" data-training-view="{{ stage.id }}" aria-label="{{ stage.name }} · {{ stage.title | strip_html }}">
         <h4 class="protein-training__static-title">{{ stage.name }} · {{ stage.title }}</h4>
         {% assign sizes = 'desktop mobile' | split: ' ' %}
         {% for size in sizes %}
           {% assign layout_key = 'protein_training_' | append: size %}
-          {% assign geometry = site.data[layout_key][stage.id] %}
+          {% assign layout_data = site.data[layout_key] %}
+          {% assign geometry = layout_data[stage.id] %}
           {% include protein-training-diagram.html %}
         {% endfor %}
       </section>
+      <div class="pt-detail" id="training-detail-{{ stage.id }}" data-training-detail="{{ stage.id }}">
+        {% if stage.id == 'generate' %}
+          {% include protein-training-example.html %}
+        {% else %}
+          {% for step in stage.steps %}
+          <div class="pt-step" data-training-step="{{ step[0] }}">
+            <strong>{{ step[1] }}</strong><span>{{ step[2] }}</span>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
     <div class="project-animation-controls protein-training__controls" data-training-controls hidden>

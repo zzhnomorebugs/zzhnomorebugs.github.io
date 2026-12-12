@@ -106,7 +106,7 @@
     const firstGap = residual.y - (prior.y + prior.h);
     const finalGap = residual.y - (frozenPrior.y + frozenPrior.h);
     if (firstGap < 0 && finalGap > 0) {
-      const branch = [residual.el, ...second.querySelectorAll(".pt-label--correction, .pt-label--update")];
+      const branch = [residual.el, ...second.querySelectorAll(".pt-label--correction")];
       for (const edge of paths[1].values()) {
         if (edge.from === "residual" || edge.to === "residual") branch.push(edge.el);
       }
@@ -156,56 +156,44 @@
       for (const edge of [a, b]) if (edge) resets.push(() => edge.el.setAttribute("d", edge.d));
     }
 
-    const labels = svg => new Map(Array.from(svg.querySelectorAll(".pt-edge-label"), el =>
-      [el.getAttribute("class"), { el, x: Number(el.getAttribute("x")), y: Number(el.getAttribute("y")) }]));
-    const toLabels = labels(second);
-    for (const [key, a] of labels(first)) {
-      const b = toLabels.get(key);
-      if (!b) continue;
-      updates.push(p => {
-        const point = movePoint(a, b, p);
-        for (const label of [a, b]) {
-          label.el.setAttribute("x", point.x);
-          label.el.setAttribute("y", point.y);
-        }
-      });
-      resets.push(() => {
-        for (const label of [a, b]) {
-          label.el.setAttribute("x", label.x);
-          label.el.setAttribute("y", label.y);
-        }
-      });
-    }
     return { draw: p => updates.forEach(update => update(p)), reset: () => resets.forEach(reset => reset()), moveTitle };
   }
 
-  window.proteinTrainingTransition = function (first, second) {
-    const views = [first, second];
-    const changingDetails = views.map(view => view.querySelectorAll("[data-dataset-content], [data-flow-node='prior'] .pt-status"));
+  window.proteinTrainingTransition = function (first, second, generation) {
+    const views = [first, second, generation];
     const overlay = document.createElement("div");
     overlay.className = "protein-training__view protein-training__shared-labels";
     overlay.inert = true;
     const layouts = Array.from(first.querySelectorAll("[data-training-diagram]"), svg =>
-      layoutPair(svg, second.querySelector(`[data-training-diagram="${svg.dataset.trainingDiagram}"]`), overlay));
-    if (overlay.childElementCount) second.after(overlay);
+      layoutPair(svg, second.querySelector('[data-training-diagram="' + svg.dataset.trainingDiagram + '"]'), overlay));
+    // Adaptation and generation use identical network geometry, including
+    // the title carried over from pretraining by the shared overlay.
+    if (overlay.childElementCount) {
+      generation.querySelectorAll("[data-prior-title]").forEach(title => title.remove());
+      generation.after(overlay);
+    }
     let previous = -1;
-    return p => {
-      if (p === previous) return;
-      const between = p > 0 && p < 1;
-      if (between) layouts.forEach(layout => layout.draw(p));
+    return position => {
+      if (position === previous) return;
+      const p = Math.min(1, position);
+      if (p > 0 && p < 1) layouts.forEach(layout => layout.draw(p));
       else if (previous > 0 && previous < 1) layouts.forEach(layout => layout.reset());
       for (const layout of layouts) if (layout.moveTitle) layout.moveTitle(p);
       views.forEach((view, index) => {
-        const weight = index ? p : 1 - p;
-        view.style.visibility = between ? "visible" : "";
-        view.style.opacity = between ? String(weight) : "";
-        // Different record schemas and training statuses share these positions.
-        // Fade out the old content before revealing the new labels.
-        for (const content of changingDetails[index]) {
-          content.style.opacity = between ? String(Math.max(0, 2 * weight - 1)) : "";
+        const weight = 1 - Math.abs(position - index);
+        const blending = weight > 0 && weight < 1;
+        view.style.visibility = blending ? "visible" : "";
+        view.style.opacity = blending ? String(weight) : "";
+        // Retire old labels before their replacements enter the same slot.
+        if (blending) {
+          view.dataset.handoff = position < 1 ? "training" : "generation";
+          view.style.setProperty("--pt-replace", Math.max(0, 2 * weight - 1));
+        } else {
+          delete view.dataset.handoff;
+          view.style.removeProperty("--pt-replace");
         }
       });
-      previous = p;
+      previous = position;
     };
   };
 }());

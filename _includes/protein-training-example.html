@@ -1,0 +1,25 @@
+<div class="pt-example" data-training-example>
+  <div class="pt-example__heading">
+    <strong>{{ training.example }}</strong>
+    <span class="pt-equation"><span data-normalize>\(q = \operatorname{softmax}(\)</span><span class="pt-prior-term">\(\ell_{\mathrm{prior}}\)</span><span class="pt-residual-term">\(\,+\,r_\phi\)</span><span data-normalize>\()\)</span></span>
+  </div>
+  <div role="table" aria-label="{{ training.example }}">
+    <div role="row" class="pt-example__row">
+      {% for header in training.headers %}<span role="columnheader">{{ header }}</span>{% endfor %}
+    </div>
+    {% for row in site.data.protein_training.example %}
+    <div role="row" class="pt-example__row" data-example-row>
+      <span role="rowheader">\({{ row.token }}\)</span>
+      <span role="cell" data-logit="prior">\({{ row.base }}\)</span>
+      <span role="cell" data-logit="residual">\({{ row.residual }}\)</span>
+      <span role="cell" data-logit="sum">\({{ row.sum }}\)</span>
+      <span role="cell" class="pt-bar" data-prior-prob style="--pt-prob: {{ row.zero }}%">{{ row.zero }}%</span>
+      <span role="cell" class="pt-bar" data-guided-prob style="--pt-prob: {{ row.guided }}%">{{ row.guided }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="pt-example__cue" data-training-controls hidden>
+    {% assign moments = 'prior residual normalize sample return' | split: ' ' %}
+    {% for moment in moments %}<span data-training-cue="{{ moment }}">{{ stage.cues[moment] }}</span>{% endfor %}
+  </div>
+</div>

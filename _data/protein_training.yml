@@ -1,76 +1,131 @@
+# Two abstract classes at one site. Probabilities are rounded percentages.
+example:
+  - { token: '\alpha', base: 1, residual: 0, sum: 1, zero: 73.1, guided: 26.9 }
+  - { token: '\beta', base: 0, residual: '+2', sum: 2, zero: 26.9, guided: 73.1 }
+
 zh-CN:
-  stages_label: 两阶段训练
-  play: 播放
+  stages_label: 两阶段训练与生成
+  play: 继续播放
   pause: 暂停
   replay: 重播
-  progress: 训练动画进度
+  progress: 训练与生成动画进度
   clean: 干净序列
   label: 标签
   noisy: 带噪输入
-  prior: 蛋白质语言先验
-  residual: 条件引导
+  prior: 序列先验
+  residual: 条件残差
   frozen: 已冻结
   trainable: 训练中
-  time: 扩散时间
+  time: 时间
   reference: 参考序列
   property: 目标性质
-  prediction: 干净 token 概率
+  prediction: 干净类别概率
   loss: 去噪损失
   noise: 加噪
   base: 基础 logits
-  correction: 残差 logits
+  correction: 残差
   target: 监督目标
   update: 反向更新
-  caption: 图 2(b) · 模糊度表示加噪强度。彩色节点参与训练，冰层和白色节点表示冻结。虚线指向正在更新的网络。生成时固定两路权重。
+  state: 当前状态
+  sampler: 采样器更新状态
+  belief: BFN 更新信念
+  rates: DFM 使用跃迁速率
+  next: 送入下一轮
+  example: 单个位点示例
+  headers: [类别, 基础, 残差, 合计, 零残差, 修正后]
+  caption: 图 2(b) · 两阶段训练与生成。虚线指向唯一更新的网络，雪花表示权重冻结。生成示例中，两类的 logits 先相加，再归一化。残差为零时，概率回到先验预测。
   stages:
     - id: pretrain
-      name: 阶段一 · 预训练
-      title: <var>f</var> 学习蛋白质语言
+      name: 训练一
+      title: 预训练 <var>f</var>
       source: UniRef50
       scale: 大规模数据集
       fields: 仅含序列
-      description: UniRef50 提供大量蛋白质序列，每个样本只有一条序列 x。由 x 构造带噪输入，再用原序列监督去噪预测并更新 f。
+      description: UniRef50 的干净序列既用于构造带噪输入，也用于监督预测。损失只更新先验网络。
+      steps:
+        - [noise, 构造输入, '对干净序列 \(x\) 加噪，得到 \(s_t\)。']
+        - [predict, 预测干净类别, '\(f\) 读取 \(s_t,t\)，给出基础 logits。']
+        - [update, '只更新 \(f\)', '用原序列 \(x\) 监督去噪预测。']
     - id: adapt
-      name: 阶段二 · 条件训练
-      title: <var>g</var> 学习引导生成
+      name: 训练二
+      title: 条件训练 <var>g</var>
       source: 任务数据集
       scale: 小规模数据集
-      description: 任务数据集规模较小。每条记录含训练序列 x、参考蛋白质序列和对应的性质标签。带噪状态和时间输入冻结的 f 和可训练的 g，参考序列和性质仅输入 g。两路 logits 相加后经 softmax 得到预测。用干净序列计算损失，只更新 g。
+      description: 状态和时间输入冻结的先验和可训练的残差网络。参考序列和性质只输入残差网络。用干净序列监督两路合成的预测，只更新残差网络。
+      steps:
+        - [noise, 加入条件, '只有 \(g\) 读取参考序列 \(x_{\mathrm{ref}}\) 和性质 \(y\)。']
+        - [predict, 合并分数, '冻结的 \(f\) 仍输出基础 logits，与残差相加。']
+        - [update, '只更新 \(g\)', '用 \(x\) 监督组合预测 \(q\)，学习条件修正。']
+    - id: generate
+      name: 生成时
+      title: 更新状态
+      description: 两路权重固定。一个位点上，基础分数为一和零，残差为零和二。相加后经 softmax，第二类概率从约百分之二十七升至百分之七十三。BFN 更新信念，DFM 使用跃迁速率，下一轮读取更新后的状态。
+      cues:
+        prior: 先验更偏好 \(\alpha\)。零残差时，预测与先验相同。
+        residual: 只给 \(\beta\) 的 logit 加 \(2\)，\(\alpha\) 的分数不变。
+        normalize: 归一化后，\(\beta\) 的概率从 26.9% 升至 73.1%。
+        sample: 采样器读取预测分布，更新状态。
+        return: 将新状态送回两路，权重保持冻结。
 en:
-  stages_label: Two training stages
-  play: Play
+  stages_label: Two training stages and generation
+  play: Resume
   pause: Pause
   replay: Replay
-  progress: Training animation progress
+  progress: Training and generation progress
   clean: Clean sequence
   label: Label
   noisy: Noisy input
-  prior: Language prior
-  residual: Guidance residual
+  prior: Sequence prior
+  residual: Residual
   frozen: Frozen
   trainable: Trainable
-  time: Diffusion time
+  time: Time
   reference: Reference
-  property: Target property
-  prediction: Clean-token probs.
+  property: Property
+  prediction: Clean-token prob.
   loss: Denoising loss
   noise: Noise
   base: Base logits
-  correction: Residual logits
+  correction: Residual
   target: Target
   update: Backprop.
-  caption: Figure 2(b) · Blur shows the noise level. Colored nodes train. Ice and white nodes mark the frozen prior. The dashed arrow shows which network updates. Both networks are fixed during generation.
+  state: Current state
+  sampler: Sampler update
+  belief: BFN updates beliefs
+  rates: DFM uses jump rates
+  next: Next step
+  example: One site · example
+  headers: [Class, Base, Residual, Sum, Zero residual, Guided]
+  caption: Figure 2(b) · Two training stages and generation. The dashed arrow points to the only network that updates. Snowflakes mark fixed weights. At one example site, add the logits before normalization. Zero residual recovers the prior probabilities.
   stages:
     - id: pretrain
-      name: Stage 1 · Pretraining
-      title: <var>f</var> learns the protein language
+      name: Training 1
+      title: Pretrain <var>f</var>
       source: UniRef50
       scale: Large corpus
       fields: Sequences only
-      description: UniRef50 contains many protein sequences. Each sample supplies one sequence x for both the noisy input and the clean target. The denoising loss updates f to predict the original residues from sequence context.
+      description: Each clean UniRef50 sequence supplies both the source of the noisy input and the denoising target. Only the prior learns.
+      steps:
+        - [noise, Construct the input, 'Add noise to the clean sequence \(x\) to obtain \(s_t\).']
+        - [predict, Predict clean tokens, '\(f\) reads \(s_t,t\) and outputs base logits.']
+        - [update, 'Update only \(f\)', 'The original \(x\) supervises denoising.']
     - id: adapt
-      name: Stage 2 · Conditional training
-      title: <var>g</var> learns to guide generation
+      name: Training 2
+      title: Train <var>g</var>
       source: Task data
       scale: Small dataset
-      description: The smaller task dataset pairs each training sequence x with a reference protein sequence and the corresponding property label. Frozen f and trainable g read the noisy state and time. Only g reads the reference and target property. Their logits are added before softmax. The clean sequence supervises the combined prediction and only g updates.
+      description: Both networks read the state and time. Only the residual reads the reference and property. The clean sequence supervises the combined prediction. Only the residual learns.
+      steps:
+        - [noise, Add conditions, 'Only \(g\) reads the reference \(x_{\mathrm{ref}}\) and property \(y\).']
+        - [predict, Add scores, 'The frozen prior still supplies logits. Add the residual.']
+        - [update, 'Update only \(g\)', 'Compare the combined prediction \(q\) with \(x\).']
+    - id: generate
+      name: Generation
+      title: Update state
+      description: Both networks are frozen. At one site, add residuals of zero and two to base logits of one and zero. After softmax the second probability rises from about 27 to 73 percent. BFN updates beliefs and DFM uses jump rates. The next step reads the updated state.
+      cues:
+        prior: The prior favors \(\alpha\). Zero residual preserves that prediction.
+        residual: Add \(2\) to the logit for \(\beta\) alone. The score for \(\alpha\) stays fixed.
+        normalize: After softmax, the probability of \(\beta\) rises from 26.9% to 73.1%.
+        sample: The sampler uses the prediction to update the state.
+        return: Both networks read the new state with fixed weights.
