@@ -27,7 +27,7 @@
       hold: [[132,171], [151,171], [151,260], [483,260]],
       compare: [[588,92], [642,92], [642,158], [667,158]],
       target: [[588,260], [642,260], [642,186], [667,186]],
-      gradient: [[673,172], [371,172], [371,117]]
+      gradient: [[673,172], [378,172], [378,107]]
     }
   };
   const compact = {
@@ -37,7 +37,7 @@
     paths: {
       select: [[83,80], [114,80]], forward: [[189,80], [235,80]], estimate: [[272,99], [272,149]],
       hold: [[48,134], [48,149]], compare: [[272,269], [272,294], [217,294]],
-      target: [[48,269], [48,294], [101,294]], gradient: [[159,313], [159,341], [327,341], [327,80], [308,80]]
+      target: [[48,269], [48,294], [101,294]], gradient: [[159,313], [159,341], [327,341], [327,85], [287,85]]
     }
   };
 
@@ -126,10 +126,9 @@
       tiles.forEach(i => {
         let a = "blank", b = "blank", amount = 0;
         if (name === "source") {
-          if (context.includes(i) || queries.includes(i)) a = "measuredB";
           if (context.includes(i)) b = "contextB";
           if (queries.includes(i)) b = "queryB";
-          amount = fraction(p, .035, .14);
+          amount = 1;
         } else if (name === "context" && context.includes(i)) {
           if (p < .185) {
             b = "contextB";
@@ -157,13 +156,19 @@
       });
       const compare = name === "prediction" || name === "targets";
       brackets.attr("opacity", (_, rank) => compare ? fraction(p, .62 + rank * .045, .71 + rank * .045) : 0);
-      marker.attr("opacity", name === "source" ? fraction(p, .02, .15) :
+      marker.attr("opacity", name === "source" ? 1 :
         name === "prediction" ? fraction(p, .54, .60) : fraction(p, .64, .71));
     };
   }
 
   window.createIncompleteTrainingFields = function (root) {
-    const svg = window.d3.select(root.querySelector("[data-idcd-training]"));
+    const stage = window.d3.select(root.querySelector("[data-idcd-training]"));
+    const svg = stage.select(".idcd-training");
+    const example = stage.select("[data-train-example]");
+    const terms = [
+      ["prediction", .47], ["target", .64], ["difference", .71],
+      ["substitution", .76], ["contribution", .81]
+    ].map(([name, start]) => [stage.select("[data-example-" + name + "]"), start]);
     const prefix = "idcd-train-" + (++instance) + "-";
     const ref = makePalette(svg, root.dataset.fieldArt, prefix);
     const boards = names.map(name => svg.select('[data-train-board="' + name + '"]'));
@@ -216,23 +221,32 @@
     } else {
       window.addEventListener("resize", fitViewport);
     }
+    const enter = { context: .05, prediction: .31, targets: .49 };
     const intervals = {
       select: [.04, .15], forward: [.245, .33], estimate: [.32, .40], hold: [.50, .635],
-      compare: [.685, .79], target: [.695, .80], gradient: [.81, .94]
+      compare: [.685, .79], target: [.695, .80], gradient: [.855, .955]
     };
     return function render(p) {
       draws.forEach(draw => draw(p));
+      boards.forEach((board, i) => {
+        const start = enter[names[i]];
+        if (start) board.attr("opacity", fraction(p, start, start + .07));
+      });
+      example.style("opacity", fraction(p, .42, .47));
+      terms.forEach(([node, start]) => node.style("opacity", fraction(p, start, start + .05)));
       for (const [name, [start, end]] of Object.entries(intervals)) {
         const f = fraction(p, start, end);
+        wires[name].base.attr("opacity", fraction(p, start - .04, start) * .18);
         wires[name].trace.attr("stroke-dashoffset", 1 - f).attr("opacity", f > 0 ? 1 : 0);
-        wires[name].tip.attr("opacity", .2 + .8 * f);
+        wires[name].tip.attr("opacity", fraction(f, .88, 1));
       }
       const forward = fraction(p, .22, .34);
-      const scored = fraction(p, .69, .80);
-      model.attr("opacity", .4 + .6 * forward);
-      loss.attr("opacity", .36 + .64 * scored);
-      feedback.attr("opacity", fraction(p, .805, .88));
-      const pulse = Math.sin(Math.PI * fraction(p, .915, .985));
+      const scored = fraction(p, .73, .84);
+      model.attr("opacity", forward);
+      loss.attr("opacity", scored);
+      feedback.attr("opacity", fraction(p, .855, .92));
+      const pulse = Math.sin(Math.PI * fraction(p, .93, 1));
+      model.select(".idcd-training__theta").attr("font-size", 17 + 4 * pulse);
       model.select("rect").style("stroke-width", (2 + 2 * pulse) + "px")
         .style("fill", "var(--idcd-prediction-fill)").style("fill-opacity", .24 * pulse);
     };

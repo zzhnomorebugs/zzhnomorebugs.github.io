@@ -20,7 +20,7 @@
         <span class="idcd-scene__phase"></span>
         <h4 id="idcd-stage-title"></h4>
       </div>
-      {% assign keys = 'measured context query prediction missing' | split: ' ' %}
+      {% assign keys = 'measured context query prediction missing omitted' | split: ' ' %}
       <ul class="idcd-animation__legend" aria-label="{{ story.legend }}">
         {% for key in keys %}
         <li data-idcd-key="{{ key }}"><i class="idcd-key--{{ key }}" aria-hidden="true"></i>{{ story.keys[forloop.index0] | escape }}</li>
@@ -45,7 +45,7 @@
     <span class="idcd-sr-only" role="status" data-idcd-status></span>
   </div>
   <div class="idcd-animation__fallback">
-    <img src="{{ base_path }}/images/research/incomplete-learning/context-query.webp" width="2400" height="1548" loading="lazy" alt="{{ story.scenes[0].outcome | escape }}">
+    <img src="{{ base_path }}/images/research/incomplete-learning/context-query.webp" width="2400" height="1548" loading="lazy" alt="{{ story.fallback | escape }}">
     <ol class="idcd-sr-only">
     {% for scene in story.scenes %}
     <li><strong>{{ scene.title | escape }}</strong> {{ scene.cue | escape }} {{ scene.outcome | escape }}</li>

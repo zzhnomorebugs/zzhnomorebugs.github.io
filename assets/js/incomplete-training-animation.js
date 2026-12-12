@@ -2,11 +2,11 @@
   "use strict";
 
   const chapters = [
-    { id: "framework", duration: 8, keys: ["context", "query"] },
-    { id: "pixels", duration: 7, keys: ["context", "query"] },
-    { id: "blocks", duration: 8, keys: ["context", "query"] },
-    { id: "train", duration: 11, keys: ["context", "query", "prediction", "missing"] },
-    { id: "impute", duration: 8, keys: ["measured", "context", "prediction", "missing"] }
+    { id: "framework", duration: 6, keys: ["measured", "missing"], outcome: .45 },
+    { id: "pixels", duration: 9, keys: ["measured", "context", "missing"], outcome: .67 },
+    { id: "blocks", duration: 10, keys: ["measured", "context", "query", "missing"], outcome: .63 },
+    { id: "train", duration: 14, keys: ["context", "query", "prediction", "omitted"], outcome: .87 },
+    { id: "impute", duration: 10, keys: ["measured", "context", "prediction", "omitted"], outcome: .87 }
   ];
 
   function timecode(seconds) {
@@ -47,18 +47,40 @@
     let lastSecond = -1;
     let chapterToReplay = null;
 
+    // The grid stays in place for scenes 1–3. Cross-fade into each new
+    // diagram using the same clock as the field, so dragging also rewinds it.
+    const views = [framework, training, imputation];
+    let fadingTo = null;
+    function handoff(index, seconds) {
+      const next = index >= 3 && seconds < .55 ? index - 2 : null;
+      if (next !== fadingTo) {
+        if (fadingTo !== null) {
+          views[fadingTo - 1].removeAttribute("style");
+          views[fadingTo].removeAttribute("style");
+        }
+        if (next === 1) drawFramework(2, 1);
+        if (next === 2) drawTraining(1);
+        fadingTo = next;
+      }
+      if (next !== null) {
+        const mix = seconds / .55;
+        views[next - 1].setAttribute("style", "visibility: visible; opacity: " + (1 - mix));
+        views[next].setAttribute("style", "opacity: " + mix);
+      }
+    }
+
     function render() {
       const index = Math.min(Math.floor(cursor.chapter), chapters.length - 1);
       const fraction = cursor.chapter - index;
       const scene = copy[index];
       const chapter = chapters[index];
       const showFramework = index < 3;
-      const beat = fraction < (showFramework ? 0.46 : 0.80) ? 0 : 1;
+      const beat = fraction < chapter.outcome ? 0 : 1;
       if (current !== index) {
         root.dataset.scene = index;
-        framework.toggleAttribute("hidden", !showFramework);
-        training.toggleAttribute("hidden", chapter.id !== "train");
-        imputation.toggleAttribute("hidden", chapter.id !== "impute");
+        framework.setAttribute("aria-hidden", String(!showFramework));
+        training.setAttribute("aria-hidden", String(chapter.id !== "train"));
+        imputation.setAttribute("aria-hidden", String(chapter.id !== "impute"));
         legend.forEach(key => { key.hidden = !chapter.keys.includes(key.dataset.idcdKey); });
         buttons[current]?.removeAttribute("aria-current");
         buttons[index].setAttribute("aria-current", "step");
@@ -73,6 +95,7 @@
       if (showFramework) drawFramework(index, fraction);
       else if (chapter.id === "train") drawTraining(fraction);
       else drawImputation(fraction);
+      handoff(index, fraction * chapter.duration);
       const time = timeline.time();
       const second = Math.floor(time);
       if (second !== lastSecond || current !== index) {
@@ -117,8 +140,6 @@
       if (playback.playing) {
         timeline.time(start, true);
         render();
-      } else if (index < 3) {
-        scrub(start + chapter.duration * 0.85);
       } else {
         // A paused jump shows the completed diagram. Play traces its construction.
         scrub(start + chapter.duration * 0.98);
