@@ -334,20 +334,15 @@ const walkthroughs = [
     step: 'data-idcd-jump', values: ['0', '4'],
   },
   {
-    slug: 'retro', name: 'retro ordering', root: '#retro-order-animation', diagram: '.rt-screen',
-    play: '[data-rt-play]', progress: '#rt-progress-a',
-    step: 'data-rt-step', values: ['0', '2'],
-  },
-  {
-    slug: 'retro', name: 'retro flow', root: '#retro-flow-animation', diagram: '.rt-screen',
-    play: '[data-rt-play]', progress: '#rt-progress-b',
+    slug: 'retro', root: '[data-retro-training]', diagram: '.rt-screen',
+    play: '[data-rt-play]', progress: '#rt-progress',
     step: 'data-rt-step', values: ['0', '4'],
   },
 ];
 
 for (const lang of languages) {
   for (const animation of walkthroughs) {
-    test(`${animation.name || animation.slug} ${lang} walkthrough playback`, { timeout: 75_000 }, async t => {
+    test(`${animation.slug} ${lang} walkthrough playback`, { timeout: 75_000 }, async t => {
       const page = await visit(t, animation.slug, lang, {
         viewport: { width: 390, height: 844 },
         reducedMotion: 'reduce',
