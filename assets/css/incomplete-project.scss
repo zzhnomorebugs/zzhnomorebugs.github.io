@@ -105,37 +105,58 @@
 .incomplete-project .incomplete-field-example { width: 100%; max-width: 760px; margin-right: auto; margin-left: auto; }
 .incomplete-project .incomplete-field-example + .incomplete-field-example { margin-top: 2rem; }
 .incomplete-project .incomplete-field-example h4 {
-  margin: 0 0 0.9rem;
+  margin: 0;
   color: var(--retro-accent);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   text-align: center;
 }
-.incomplete-project .incomplete-field-time {
-  position: relative;
-  overflow: hidden;
-  width: min(100%, 320px);
-  aspect-ratio: 10 / 1;
-  margin: -0.4rem auto 0.4rem;
+.incomplete-field-example .incomplete-field-note {
+  margin: 0.3rem 0 0.65rem;
+  color: var(--retro-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
-.incomplete-project .incomplete-field-time img {
-  position: absolute;
-  top: -1000%;
-  left: 0;
-  width: 200%;
+.incomplete-field-note span {
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 0.25rem;
+  border-top: 1.5px dashed currentColor;
+  vertical-align: middle;
+}
+.incomplete-field-example .incomplete-field-controls {
+  margin: 0.6rem auto;
+  padding: 0.45rem 0;
+  border-block: 1px solid var(--retro-line);
+}
+.retro-project .incomplete-field-controls .project-animation-controls__play { min-width: 5.7em; }
+.incomplete-field-example .incomplete-field-controls .project-animation-controls__progress {
+  flex: 1;
+  min-width: 0;
   max-width: none;
-  height: 1100%;
-  margin: 0;
+  margin-inline: 0.25rem;
 }
+.incomplete-field-time {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.incomplete-field-time b { font-weight: 650; color: var(--retro-accent); }
+.incomplete-field-last { color: var(--retro-muted); }
+.incomplete-field-symbol:not(:has(mjx-container)) { display: none; }
+.incomplete-field-example:not([data-ready]) .incomplete-field-controls > :not(.incomplete-field-time) { visibility: hidden; }
+.incomplete-field-example:not([data-ready]) .incomplete-field-time { margin-inline: auto; }
+.incomplete-field-example:not([data-ready]) canvas,
+.incomplete-field-example[data-ready] .incomplete-animated-panel__viewport img { display: none; }
 .incomplete-project .incomplete-animated-panels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.2rem;
-  max-width: 760px;
   margin: 0 auto;
 }
 .incomplete-project .incomplete-animated-panel { min-width: 0; }
 .incomplete-project .incomplete-animated-panel__label {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.4rem;
   text-align: center;
   font-size: 0.82rem;
   font-weight: 600;
@@ -149,7 +170,14 @@
   border-radius: 3px;
   background: white;
 }
-/* Both panels use one shared animation, so the displayed time stays aligned. */
+.incomplete-animated-panel__viewport canvas,
+.incomplete-animated-panel__viewport svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.incomplete-animated-panel__viewport canvas { image-rendering: pixelated; }
 .incomplete-project .incomplete-animated-panel__viewport img {
   position: absolute;
   top: 0;
@@ -159,13 +187,95 @@
   height: 110%;
   margin: 0;
 }
-.incomplete-project .incomplete-field-example > .incomplete-field-colorbar {
-  display: block;
+.incomplete-field-scale {
   width: min(100%, 560px);
-  height: auto;
   margin: 0.5rem auto 0;
 }
-
+.incomplete-field-scale--ns { width: min(100%, 940px); }
+.incomplete-field-ticks { display: none; }
+/* Preserve the original gradient and tick marks. At narrow widths, typeset
+   the same numbers at the tick centers of the 600 and 940 px source images. */
+@media (max-width: 740px) {
+  .incomplete-field-ticks:has(mjx-container) {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: -4.33%;
+    padding: 0 6% 0.15rem;
+    color: #151515;
+    background: white;
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+  .incomplete-field-scale--ns .incomplete-field-ticks:has(mjx-container) {
+    margin-top: -2.34%;
+    padding-inline: 14.2% 6.54%;
+  }
+  .incomplete-field-ticks span {
+    display: flex;
+    justify-content: center;
+    width: 0;
+    line-height: 1.4;
+  }
+}
+.incomplete-field-example dialog {
+  width: min(96vw, 1220px);
+  max-width: 96vw;
+  max-height: 96vh;
+  margin: auto;
+  padding: 0.7rem clamp(0.55rem, 2vw, 1.5rem) 1rem;
+  border: 1px solid var(--retro-line);
+  border-radius: 6px;
+  color: var(--retro-ink);
+  background: var(--retro-paper);
+  overscroll-behavior: contain;
+}
+.incomplete-field-example dialog::backdrop { background: rgba(10, 20, 28, 0.66); }
+.incomplete-field-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+}
+.incomplete-field-tools button {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--retro-line);
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.incomplete-field-example dialog .incomplete-animated-panel__viewport { cursor: zoom-out; }
+@media (min-width: 741px) {
+  .incomplete-field-example dialog [data-field-stage] { max-width: max(800px, calc(190vh - 33rem)); margin: auto; }
+}
+@media (max-width: 740px) {
+  .incomplete-field-example .incomplete-animated-panels {
+    grid-template-columns: 1fr;
+    max-width: min(100%, clamp(244px, 33svh, 360px));
+    gap: 0.55rem;
+  }
+  .incomplete-field-example dialog .incomplete-animated-panels { max-width: 100%; }
+  .incomplete-field-example .incomplete-field-controls {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 0.18rem 0.4rem;
+    padding-bottom: 0.1rem;
+  }
+  .retro-project .incomplete-field-example .incomplete-field-controls button {
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.76rem;
+  }
+  .incomplete-field-example .incomplete-field-controls .project-animation-controls__progress {
+    grid-area: 2 / 1 / 3 / 4;
+    width: 100%;
+    margin: 0;
+    height: 1.65rem;
+  }
+  .incomplete-field-time { text-align: right; font-size: 0.75rem; }
+  .retro-project .incomplete-field-example .incomplete-field-controls [data-field-play] { min-width: 5.3em; }
+}
 @media (max-width: 740px) {
   .incomplete-project .incomplete-theorem { padding: 0.9rem 0.75rem; }
   .incomplete-project .incomplete-theorem p,
@@ -176,7 +286,6 @@
   .incomplete-project .incomplete-heatmaps,
   .incomplete-project .incomplete-field-panels { grid-template-columns: 1fr; gap: 1.4rem; }
   .incomplete-project .incomplete-field-panels .retro-figure { width: 100%; max-width: 400px; margin: 0 auto; }
-  .incomplete-project .incomplete-animated-panels { grid-template-columns: 1fr; max-width: 400px; gap: 1rem; }
   .incomplete-project .incomplete-colorbar { grid-template-columns: 1fr; gap: 0.3rem; text-align: center; }
   .incomplete-project #incomplete-results .incomplete-compact-figure > a {
     overflow-x: auto;

@@ -1,22 +1,78 @@
 {% assign field_labels = include.labels | split: '|' %}
-<div class="incomplete-field-example">
-  <h4>{{ include.heading }}</h4>
-  <div class="incomplete-field-time" aria-hidden="true">
-    <picture>
-      <img src="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}.webp" width="640" height="352" loading="lazy" decoding="async" alt="">
-    </picture>
-  </div>
-  <div class="incomplete-animated-panels">
-    {% for label in field_labels %}
-    <div class="incomplete-animated-panel">
-      <p class="incomplete-animated-panel__label">{{ label }}</p>
-      <a class="image-popup incomplete-animated-panel__viewport" href="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}.webp" title="{{ include.heading | escape }} · {{ include.labels | replace: '|', ' / ' | escape }}" style="--field-panel: {{ forloop.index0 }}">
-        <picture>
-          <img src="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}.webp" width="640" height="352" loading="lazy" decoding="async" alt="{{ include.heading | escape }} · {{ label | escape }}">
-        </picture>
-      </a>
+{% assign field_last = 49 %}
+{% assign field_poster = 25 %}
+{% assign field_outline = '' %}
+{% comment %}Outer edges of the sample 0, channel 0 masks on the 320 px grid. Adjacent missing cells share no interior stroke.{% endcomment %}
+{% if include.stem == 'idcd-ns-block' %}
+  {% assign field_last = 99 %}
+  {% assign field_poster = 50 %}
+  {% assign field_ticks = '-0.4|-0.2|0.0|0.2|0.4|0.6' | split: '|' %}
+  <script src="{{ base_path }}/assets/js/incomplete-field-animation.js?v={{ site.time | date: '%s' }}" defer></script>
+{% elsif include.stem == 'idcd-advection-four-blocks' %}
+  {% assign field_ticks = '-1.01|-0.05|0.91' | split: '|' %}
+  {% assign field_outline = 'M200 0H320V100H200Z M100 100H200V200H100Z M0 200H100V320H0Z M200 200H320V320H200Z' %}
+{% elsif include.stem == 'idcd-shallow-water-four-blocks' %}
+  {% assign field_ticks = '-2.48|-0.11|2.26' | split: '|' %}
+  {% assign field_outline = 'M0 0H100V100H0Z M200 0H320V200H200Z M0 200H100V320H0Z' %}
+{% endif %}
+{% if page.lang == 'zh-CN' %}
+  {% assign field_time = '物理时间' %}
+  {% assign field_pause = '暂停' %}
+  {% assign field_resume = '继续' %}
+  {% assign field_replay = '重播' %}
+  {% assign field_zoom = '放大对照' %}
+{% else %}
+  {% assign field_time = 'Physical time' %}
+  {% assign field_pause = 'Pause' %}
+  {% assign field_resume = 'Resume' %}
+  {% assign field_replay = 'Replay' %}
+  {% assign field_zoom = 'Enlarge comparison' %}
+{% endif %}
+<div class="incomplete-field-example" data-field-player data-project-animation>
+  <div data-field-stage role="group" aria-label="{{ include.heading | escape }}">
+    <h4>{{ include.heading }}</h4>
+    <p class="incomplete-field-note">
+      {% if field_outline != '' %}
+        <span aria-hidden="true"></span>
+        {% if page.lang == 'zh-CN' %}虚线标出缺口。白色区域无观测，无法据此计算误差。{% else %}Dashes outline the gaps. There are no observations in white areas to measure the error.{% endif %}
+      {% else %}
+        {% if page.lang == 'zh-CN' %}无法核实该样本的观测掩码，图中未标出缺失块的位置。{% else %}The missing block is unmarked because its location could not be verified for this sample.{% endif %}
+      {% endif %}
+    </p>
+    <div class="project-animation-controls incomplete-field-controls">
+      <button type="button" class="project-animation-controls__play" data-field-play data-pause="{{ field_pause }}" data-resume="{{ field_resume }}">{{ field_pause }}</button>
+      <button type="button" data-field-replay>{{ field_replay }}</button>
+      <input type="range" class="project-animation-controls__progress" min="0" max="{{ field_last }}" step="1" value="{{ field_poster }}" aria-label="{{ field_time }}">
+      <span class="incomplete-field-time">{{ field_time }} <span class="incomplete-field-symbol">\(T=\)</span> <b data-field-index>{{ field_poster }}</b> <span class="incomplete-field-last">/ {{ field_last }}</span></span>
     </div>
-    {% endfor %}
+    <div class="incomplete-animated-panels">
+      {% for label in field_labels %}
+      <div class="incomplete-animated-panel">
+        <p class="incomplete-animated-panel__label">{{ label }}</p>
+        <a class="image-popup incomplete-animated-panel__viewport" href="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}.webp" title="{{ include.heading | escape }} · {{ include.labels | replace: '|', ' / ' | escape }}" aria-label="{{ field_zoom }} · {{ label | escape }}" style="--field-panel: {{ forloop.index0 }}">
+          <img src="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}-poster.webp" width="640" height="352" loading="lazy" alt="{{ include.heading | escape }} · {{ label | escape }}">
+          <canvas width="320" height="320" aria-hidden="true"></canvas>
+          {% if field_outline != '' %}
+          <svg viewBox="0 0 320 320" fill="none" stroke-dasharray="5 4" aria-hidden="true">
+            <path d="{{ field_outline }}" vector-effect="non-scaling-stroke" stroke="white" stroke-width="2.6"/>
+            <path d="{{ field_outline }}" vector-effect="non-scaling-stroke" stroke="#162837" stroke-width="1.3"/>
+          </svg>
+          {% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="incomplete-field-scale{% if field_last == 99 %} incomplete-field-scale--ns{% endif %}">
+      <img class="incomplete-field-colorbar" src="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}-colorbar.webp" {% if field_last == 99 %}width="940" height="77"{% else %}width="600" height="66"{% endif %} loading="lazy" alt="{% if page.lang == 'zh-CN' %}两幅场及所有时间帧共用的固定色标{% else %}Fixed color scale shared by both fields and all time frames{% endif %} · {{ field_ticks | join: ', ' }}">
+      <div class="incomplete-field-ticks" aria-hidden="true">
+        {% for tick in field_ticks %}<span>\({{ tick }}\)</span>{% endfor %}
+      </div>
+    </div>
   </div>
-  <img class="incomplete-field-colorbar" src="{{ base_path }}/images/research/incomplete-learning/{{ include.stem }}-colorbar.webp" loading="lazy" alt="{% if page.lang == 'zh-CN' %}两幅场及所有时间帧共用的固定色标{% else %}Fixed color scale shared by both fields and all time frames{% endif %}">
+  <dialog data-close="{% if page.lang == 'zh-CN' %}关闭放大对照{% else %}Close enlarged comparison{% endif %}" aria-label="{{ field_zoom }} · {{ include.heading | escape }}">
+    <div class="incomplete-field-tools">
+      <a target="_blank" rel="noopener">{% if page.lang == 'zh-CN' %}查看原始动图{% else %}Open original animation{% endif %}</a>
+      <button type="button" autofocus>{% if page.lang == 'zh-CN' %}关闭{% else %}Close{% endif %} ×</button>
+    </div>
+  </dialog>
 </div>
