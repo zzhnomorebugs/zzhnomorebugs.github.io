@@ -511,7 +511,7 @@ project_chapters:
   \end{aligned}
   \]</div>
   <p>引导作用于反向采样的潜变量，\(w_g\) 控制其强度。损失在整个空间上归一化，避免因样本观测数量变化而直接改变归一化分母。生成后采用 \(\boldsymbol M_{\mathrm{ctx}}=\boldsymbol M\odot\widehat{\boldsymbol M}\)、\(\boldsymbol M_{\mathrm{qry}}=\boldsymbol M\odot(1-\widehat{\boldsymbol M})\)。锚点只是生成约束，不是新的场测量。</p>
-    <p>引导增强了上下文与当前观测的交集，也可能压缩可行划分的范围。先看一个理想化问题：精确固定交集大小以后，怎样保证每个已有观测位置仍有机会成为查询？实际使用的随机锚点与软引导并不精确采样这种硬约束分布，需与下面的充分条件区分。</p>
+  <p>引导使生成区域更倾向于靠近实测位置，交集大小仍会变化。即使落在观测内的生成格占比提高，交集格数也可能减少。先看一个理想化问题：精确固定交集大小以后，怎样保证每个已有观测位置仍有机会成为查询？</p>
   <div class="incomplete-theorem" id="ocean-theorem-guided">
   <h4>Theorem 8 · 容量引导分割下的边际查询正性</h4>
 <p><strong>假设：固定交集容量下的覆盖完备性。</strong></p>

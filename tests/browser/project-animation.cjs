@@ -94,6 +94,46 @@ function assertMaskLayout(layout, stacked) {
   }
 }
 
+function assertFlowLayout({ bounds, nodes, overflow, opacity, edges }) {
+  assert.equal(opacity, 1, 'the sampling diagram is fully revealed');
+  assert.ok(overflow <= 1, 'the flow fits the animation width');
+  assert.equal(nodes.length, 8);
+  assert.ok(edges > 1, 'the sampling and guidance paths are drawn');
+  for (const [index, a] of nodes.entries()) {
+    assert.ok(a.width > 0 && a.height > 0 && a.left >= bounds.left - 1 && a.right <= bounds.right + 1 &&
+      a.top >= bounds.top - 1 && a.bottom <= bounds.bottom + 1, `flow node ${index} fits in the diagram`);
+    for (const [other, b] of nodes.slice(0, index).entries()) {
+      assert.ok(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1,
+        `flow nodes ${index} and ${other} do not overlap`);
+    }
+  }
+}
+
+// Sample the rendered marks on successive frames. A changing clock or a new
+// caption alone would miss a jump straight to the end of a transition.
+async function sampleMaskMotion(element, traceEdge) {
+  const selector = traceEdge ? 'path[data-flow-edge], [data-flow-edge] path' : '[data-mask-overlay] rect[fill]';
+  const marks = [...element.querySelectorAll(selector)];
+  const samples = new Set();
+  let traced;
+  const deadline = performance.now() + 6000;
+  while (marks.length && performance.now() < deadline) {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    if (traceEdge) {
+      traced ??= marks.find(path => {
+        const offset = Number(path.getAttribute('stroke-dashoffset'));
+        return offset > 0 && offset < 1;
+      });
+      const offset = Number(traced?.getAttribute('stroke-dashoffset'));
+      if (offset > 0 && offset < 1) samples.add(offset);
+    } else {
+      samples.add(marks.map(tile => tile.getAttribute('fill')).join('|'));
+    }
+    if (samples.size >= 4) return true;
+  }
+  return false;
+}
+
 for (const lang of languages) {
   test(`BFN ${lang} mobile viewport, stage controls, visibility and replay`, { timeout: 90_000 }, async t => {
     const page = await visit(t, 'incomplete-learning', lang, {
@@ -119,12 +159,12 @@ for (const lang of languages) {
     const displayControls = () => overlay.evaluate(element => {
       window.scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight * 0.5, behavior: 'instant' });
     });
-    const firstPicture = () => field.locator('rect[fill]').evaluateAll(tiles => tiles.map(tile => tile.getAttribute('fill')));
+    const firstPicture = () => overlay.locator('rect[fill]').evaluateAll(tiles => tiles.map(tile => tile.getAttribute('fill')));
 
     await state(false);
     assertMaskLayout(await maskLayout(root), true);
     const initial = await firstPicture();
-    assert.ok(initial.length > 0, 'D3 populated the field SVG');
+    assert.ok(initial.length > 0, 'D3 populated the sampling SVG');
     assert.equal(await mode(), labels.noise);
     await root.locator('.mask-flow__header').evaluate(element => {
       window.scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight + 8, behavior: 'instant' });
@@ -181,7 +221,7 @@ for (const lang of languages) {
     assert.deepEqual(await firstPicture(), pausedFrame);
 
     const scenes = root.locator('[data-mask-scene]');
-    const expectedModes = [labels.predict, labels.predict, labels.gradient, labels.guided, labels.binary];
+    const expectedModes = [labels.predict, labels.anchor, labels.loop, labels.guided, labels.binary];
     assert.equal(await scenes.count(), expectedModes.length);
     for (const [scene, expectedMode] of expectedModes.entries()) {
       await scenes.nth(scene).tap();
@@ -189,6 +229,13 @@ for (const lang of languages) {
       assert.equal(await root.locator('[aria-current=step]').getAttribute('data-mask-scene'), String(scene));
       assert.equal(await root.locator('.mask-flow__caption p[aria-hidden=false]').count(), 1);
       assert.equal(await mode(), expectedMode);
+      if (scene === 0) assert.match(await root.locator('#mask-overlay-stats').textContent(), /389.*256/);
+      if (scene === 1) {
+        assert.match(await root.locator('#mask-overlay-stats').textContent(), /80/);
+        const math = root.locator('.mask-flow__caption p[aria-hidden=false] mjx-math');
+        assert.ok(await math.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).visibility === 'visible')),
+          'the anchor caption keeps MathJax glyphs visible');
+      }
     }
 
     await displayControls();
@@ -203,6 +250,59 @@ for (const lang of languages) {
     assert.equal(await mode(), labels.noise);
     assert.deepEqual(await firstPicture(), initial, 'replay renders the initial diagram immediately');
   });
+
+  for (const [mobile, reducedMotion] of [[false, 'no-preference'], [true, 'reduce']]) {
+    test(`BFN ${lang} sampling paths and training split (${reducedMotion})`, { timeout: 60_000 }, async t => {
+      const page = await visit(t, 'incomplete-learning', lang, {
+        viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        isMobile: mobile, hasTouch: mobile, reducedMotion,
+      });
+      const root = page.locator(mask.root);
+      const play = root.locator(mask.play);
+      const progress = root.locator('[data-mask-progress]');
+      const diagram = root.locator('[data-mask-diagram]');
+      const labels = await root.locator('[data-mask-labels]').evaluate(el => JSON.parse(el.textContent));
+      await root.locator('[data-mask-interactive]').waitFor();
+      assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), reducedMotion === 'reduce');
+      await center(root.locator(mask.overlay));
+      assert.ok(await root.evaluate(sampleMaskMotion, false), 'autoplay interpolates the generated grid');
+      await play.evaluate(el => el.click());
+      const paused = await progress.inputValue();
+      await scrollToTop(page);
+      await renderFrames(page);
+      await center(root.locator(mask.overlay));
+      await renderFrames(page);
+      assert.equal(await play.getAttribute('data-playing'), 'false');
+      assert.equal(await progress.inputValue(), paused, 'manual pause persists on re-entry');
+
+      const flowStep = root.locator('[data-mask-scene="2"]');
+      await center(flowStep);
+      await flowStep.click();
+      await center(diagram);
+      await renderFrames(page);
+      assert.equal(await play.getAttribute('data-playing'), 'false');
+      assertFlowLayout(await diagram.evaluate(el => ({
+        bounds: el.getBoundingClientRect().toJSON(),
+        nodes: [...el.querySelectorAll('[data-flow-node]')].map(node => node.getBoundingClientRect().toJSON()),
+        overflow: el.closest('[data-mask-flow]').scrollWidth - el.closest('[data-mask-flow]').clientWidth,
+        opacity: Number(getComputedStyle(el).opacity),
+        edges: el.querySelectorAll('[data-flow-edge]').length,
+      })));
+      assert.equal(await diagram.locator('[data-flow-edge="loop"]').getAttribute('stroke-dashoffset'), '0');
+      await play.evaluate(el => el.click());
+      assert.equal(await root.locator(mask.mode).textContent(), labels.network);
+      assert.ok(await diagram.evaluate(sampleMaskMotion, true), 'resume traces intermediate arrow lengths');
+      await progress.press('End');
+      await renderFrames(page);
+      assert.equal(await play.textContent(), labels.replay);
+      assert.equal(await play.getAttribute('data-playing'), 'false');
+      for (const [map, context, query] of [[mask.field, 133, 36], [mask.overlay, 101, 68]]) {
+        const grid = root.locator(map);
+        assert.equal(await grid.locator('rect[data-role=context]').count(), context);
+        assert.equal(await grid.locator('rect[data-role=query]').count(), query);
+      }
+    });
+  }
 
   test(`BFN ${lang} switches layout at the 680px breakpoint`, { timeout: 60_000 }, async t => {
     const page = await visit(t, 'incomplete-learning', lang, { viewport: { width: 680, height: 844 } });

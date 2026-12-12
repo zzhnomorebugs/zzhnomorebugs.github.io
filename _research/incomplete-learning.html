@@ -518,7 +518,7 @@ project_chapters:
   \]</div>
   <p>Guidance acts on the latent variables during reverse sampling, with \(w_g\) controlling its strength. The loss is normalized over the whole spatial domain, so variation in the number of observations per sample does not directly change the denominator. After generation, use \(\boldsymbol M_{\mathrm{ctx}}=\boldsymbol M\odot\widehat{\boldsymbol M}\) and \(\boldsymbol M_{\mathrm{qry}}=\boldsymbol M\odot(1-\widehat{\boldsymbol M})\). Anchors constrain generation; they are not new field measurements.</p>
 
-  <p>Actual anchor guidance is soft and allows the overlap size to vary. To isolate a sufficient coverage condition, consider the idealized case with an attainable exact overlap size. Every observed location must still be omitted by some mask of positive conditional probability; the guarantee concerns marginal query opportunities at fixed observations and capacity.</p>
+  <p>Soft guidance steers the sample toward the measurements while allowing the overlap size to vary. A larger fraction of generated cells can fall within the observed area even when the intersection shrinks. If we fix the intersection size in an idealized setting, when does every measured location still have a chance to become a query?</p>
   <div class="incomplete-theorem" id="ocean-theorem-guided">
   <h4>Theorem 8 · Marginal query positivity under capacity-guided partitioning</h4>
 <p><strong>Assumption: complete coverage at a fixed intersection capacity.</strong></p>

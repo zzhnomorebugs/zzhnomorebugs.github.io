@@ -40,8 +40,9 @@ class Element {
 
 function setup(language = 'en') {
   const labels = {
-    noise: 'noise', predict: 'predict', base: 'base', gradient: 'gradient',
-    guided: 'guided', binary: 'binary', ...locale[language]
+    noise: 'noise', predict: 'predict', anchor: 'anchor', base: 'base', gradient: 'gradient',
+    count: '{n}', points: '{n}', reverse: '{step}/{total}', match: '{percent}', result: '{n}', split: '{query}',
+    network: 'network', loss: 'loss', loop: 'loop', cue_loss: '{p}', guided: 'guided', binary: 'binary', ...locale[language]
   };
   const document = new Element();
   const viewportHeight = 650;
@@ -209,7 +210,7 @@ test('BFN stage jumps select the right hold frame and pause in both languages', 
     const page = setup(language);
     page.view(500);
     assert.equal(page.play.textContent, locale[language].pause);
-    for (const [scene, mode] of [[4, 'binary'], [0, 'predict'], [2, 'gradient'], [1, 'predict'], [3, 'guided']]) {
+    for (const [scene, mode] of [[4, 'binary'], [0, 'predict'], [2, 'loop'], [1, 'anchor'], [3, 'guided']]) {
       page.buttons[scene].dispatch('click');
       assert.equal(page.scene, scene, language);
       assert.equal(page.mode, mode, language);

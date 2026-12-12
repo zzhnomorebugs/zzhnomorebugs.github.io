@@ -1,102 +1,154 @@
 zh-CN:
-  title: BFN 如何从噪声生成与观测重叠的掩码？
-  intro: 右图取图 1 黑海叶绿素 a 样本的中央区域，每格至少一半面积有测量时计为已观测。左图用简化的空间去噪器演示一次反向扩散采样。
-  fallback: 冻结的掩码先验预测各位置的观测概率。从已有观测抽取的锚点引导每一步潜变量更新。最终掩码与已有观测的交集提供上下文，其余实测值提供查询监督。
-  navigation: 选择采样阶段
-  left: 掩码采样
-  right: 与原始观测叠加
-  split: 场模型的训练划分
-  observed: 原始观测
-  anchor: 随机锚点
-  inside: 生成区域（观测内）
-  outside: 生成区域（观测外）
-  query: 查询
-  excluded: 观测外 · 舍去
+  title: BFN 从噪声生成掩码时，锚点如何引导每一步采样？
+  intro: 以图 1 的黑海叶绿素 a 观测为例，用简化的空间去噪器演示冻结的 BFN 掩码先验如何采样。
+  fallback: 从高斯噪声开始，冻结的 BFN 预测干净掩码的类别概率。用预测做基础去噪，再用预测与固定锚点图的全图交叉熵修正潜变量。重复更新并二值化后，交集内的实测值作为输入，其余实测值留作查询。
+  navigation: 掩码采样阶段
+  previous: 上一阶段
+  next: 下一阶段
+  progress: 采样讲解进度
+  jump_back: 回看场模型怎样训练
+  observed: 实测区域
+  anchor: 锚点
+  sample: 生成区域
+  outside: 观测外
   context: 上下文
-  probability: 观测类概率
-  down: 降低
-  up: 提高
-  step: 反向步
-  jump_back: 回看上下文与查询如何参与训练
+  query: 查询
+  focus: 相邻两格
+  state: 观测类概率
+  diagram: 一次反向更新。当前潜变量经冻结网络预测掩码。基础去噪与锚点修正两条路径在下一状态汇合，再送回同一网络。
+  nodes:
+    latent: 当前潜变量
+    model: 冻结的 BFN
+    prediction: 预测观测概率
+    base: 基础去噪
+    target: 固定锚点图
+    loss: 全图交叉熵
+    gradient: 梯度修正
+    next: 下一步潜变量
+  loop: 送入下一轮
+  example: 框内下格 · 观测与缺失的 logit 差
+  role_context: 实测值送入场模型
+  role_query: 实测值用于计算误差
   labels:
     play: 继续播放
     pause: 暂停
     replay: 重播
-    noise: 高斯初态的类别概率
-    predict: 干净掩码的预测概率
-    base: 基础步的类别概率
-    gradient: 负梯度对潜变量的修正
-    guided: 引导后的类别概率
-    binary: 最终二值掩码
-    missing: 缺失
-    measured: 观测
-    compare: 的候选格落在实测内
-    final_compare: 的生成格落在实测内
-    final_query: 个实测格留作查询
+    noise: 高斯噪声
+    predict: 无引导采样
+    anchor: 随机抽取一次
+    network: 预测干净掩码
+    base: 计算基础步
+    loss: 对照锚点图
+    gradient: 修正潜变量
+    loop: 开始下一步
+    guided: 同步采样
+    binary: 训练划分
+    decode: 取最大 logit
+    original: 当前观测
+    prior: 无引导生成
+    chosen: 固定锚点
+    control: 无引导
+    treatment: 锚点引导
+    count: '{n} 格实测'
+    points: '{n} 个锚点'
+    reverse: '反向步 {step} / {total}'
+    result: '生成 {n} 格，{outside} 格落在观测外'
+    match: '{inside} / {n} 格在实测内（{percent}%）'
+    split: '输入 {inside} 格 · 查询 {query} 格'
+    top: 上格
+    bottom: 下格
+    cue_noise: 左图固定实测区域。右图从高斯噪声出发，仅用掩码先验逐步去噪。
+    cue_network: '将当前潜变量转成类别概率，连同时间送入冻结的 BFN，预测干净掩码。'
+    cue_base: 用预测和当前潜变量估计噪声，向更低噪声的时刻走一步，得到未加引导的结果。
+    cue_loss: '框内下格的预测概率为 {p}，锚点目标为 1。全图交叉熵把所有锚点标为 1，其余位置标为 0。'
+    cue_loop: 将基础步和锚点修正相加，送回冻结的 BFN。下一轮用同一组锚点重新计算梯度。
+    cue_decode: 逐格取最大 logit 对应的类别。斜纹落在实测之外，不能提供训练数据。
+    cue_start: 从完全相同的高斯噪声重新出发。两边共用同一先验，只有右边使用锚点修正。
   scenes:
-    - step: 概率预测
-      lead: 从高斯噪声出发。
-      body: '掩码先验根据当前潜变量 \(\boldsymbol z_t\) 预测每个位置属于观测类的概率。右图暂取概率过半的格子作为候选，与实测轮廓对照。'
-    - step: 抽取锚点
-      lead: 哪些位置能引导这条轨迹？
-      body: '在原始观测 \(\boldsymbol M\) 内随机抽取一组锚点 \(\boldsymbol y\)。圆点标出抽中的位置，这组锚点在后续反向步中保持固定。'
-    - step: 梯度修正
-      lead: 在去噪基础步上加一次修正。
-      body: '将预测概率与锚点指示图比较，计算全图交叉熵。沿负梯度 \(-\nabla_{\boldsymbol z_t}\mathcal L_{\mathrm{guide}}\) 修正本步潜变量。蓝绿与棕色分别标出提高和降低观测类倾向的位置。'
-    - step: 迭代去噪
-      lead: 把修正后的潜变量送入下一步。
-      body: '用同一组锚点重复预测、去噪和梯度修正。留意右图的交集，本次采样中，候选区域逐渐聚集到已有观测附近。'
+    - step: 无引导生成
+      body: 掩码先验学到了观测的形状，却不知道这次测到了哪里。右图的斜纹部分没有对应的实测值。
+    - step: 选取锚点
+      body: '从 \(\boldsymbol M\) 的实测位置随机抽取锚点，固定为指示图 \(\boldsymbol y\)。框内的两格都被抽中。'
+    - step: 一步更新
+      body: '对当前潜变量求梯度，将修正量加到基础步上。更新的是采样状态，BFN 的参数保持冻结。'
+    - step: 两路对照
+      body: '两边用同一色标显示每一步更新后的观测类概率。留意框内下格，两路从同一位置逐渐分开。'
     - step: 训练划分
-      lead: 哪些格子给模型看，哪些用来算误差？
-      body: '逐格取最大 logit 得到二值掩码 \(\widehat{\boldsymbol M}\)。薄荷绿色格是两个掩码的交集，其实测值输入场模型。黄色格的实测值留作查询，只在这些位置计算训练损失。'
+      body: '生成掩码与实测区域的交集作为输入，其余实测值留作查询。右图框内上格仍是查询，锚点只提供软引导。'
 en:
-  title: How does a BFN generate a mask that overlaps the observations?
-  intro: The right grid shows a central crop of the Black Sea chlorophyll sample in Figure 1. A cell counts as observed if measurements cover at least half its area. On the left, a simplified spatial denoiser illustrates one reverse diffusion trajectory.
-  fallback: The frozen mask prior predicts observation probabilities. Anchors drawn from the available measurements guide each latent update. The final intersection provides the context, and the remaining measurements supply the query targets.
-  navigation: Select a sampling stage
-  left: Mask sampling
-  right: Overlay on observations
-  split: Field model training split
-  observed: Original observations
+  title: How do anchors guide each step as a BFN generates a mask from noise?
+  intro: A simplified spatial denoiser illustrates sampling from a frozen BFN mask prior using the Black Sea chlorophyll a observations in Figure 1.
+  fallback: Starting from Gaussian noise, the frozen BFN predicts clean mask probabilities. A base denoising step is corrected using the gradient of full-grid cross-entropy against fixed anchors. After the last step, decode the mask and use its intersection with measurements as context. Hold out all remaining measurements as queries.
+  navigation: Mask sampling stages
+  previous: Previous stage
+  next: Next stage
+  progress: Mask sampling progress
+  jump_back: Revisit field model training
+  observed: Measured area
   anchor: Anchors
-  inside: Generated (inside observations)
-  outside: Generated (outside observations)
-  query: Query
-  excluded: Outside · discarded
+  sample: Generated
+  outside: Outside observations
   context: Context
-  probability: Observed-class probability
-  down: Lower
-  up: Higher
-  step: Reverse step
-  jump_back: Revisit context and query training
+  query: Query
+  focus: Tracked cells
+  state: Observed class
+  diagram: One reverse step. The frozen network predicts the mask from the current latent. The base step and the anchor correction combine into the next latent, which returns to the same network.
+  nodes:
+    latent: Current latent
+    model: Frozen BFN
+    prediction: Mask prediction
+    base: Base step
+    target: Fixed anchors
+    loss: Full-grid cross-entropy
+    gradient: Correction
+    next: Next latent
+  loop: Next iteration
+  example: Lower cell · observed minus missing logit
+  role_context: Measurements enter the field model
+  role_query: Measurements score the prediction
   labels:
     play: Resume
     pause: Pause
     replay: Replay
-    noise: Initial class probabilities
-    predict: Predicted clean-mask probabilities
-    base: Base-step class probabilities
-    gradient: Negative-gradient correction
-    guided: Guided class probabilities
-    binary: Final binary mask
-    missing: Missing
-    measured: Observed
-    compare: of candidate cells are observed
-    final_compare: of generated cells are observed
-    final_query: measured cells held out as queries
+    noise: Gaussian noise
+    predict: Unguided sampling
+    anchor: Draw once
+    network: Predict the mask
+    base: Denoise
+    loss: Compare with anchors
+    gradient: Correct the latent
+    loop: Iterate
+    guided: Matched trajectories
+    binary: Training split
+    decode: Decode by argmax
+    original: Observations
+    prior: Unguided sample
+    chosen: Fixed anchors
+    control: Unguided
+    treatment: Anchor-guided
+    count: '{n} measured cells'
+    points: '{n} anchors'
+    reverse: 'Step {step} / {total}'
+    result: '{n} generated, {outside} outside observations'
+    match: '{inside} of {n} generated cells observed ({percent}%)'
+    split: '{inside} inputs · {query} queries'
+    top: Upper
+    bottom: Lower
+    cue_noise: The measurements on the left stay fixed. On the right, the mask prior denoises Gaussian noise without access to these measurements.
+    cue_network: Convert the latent to class probabilities. The frozen BFN takes these and the current time and predicts a clean mask.
+    cue_base: Estimate the noise from the prediction and current latent. Step to a lower noise level without guidance.
+    cue_loss: 'The lower cell has predicted probability {p} and target 1. Full-grid cross-entropy uses 1 at anchors and 0 elsewhere.'
+    cue_loop: Add the correction to the base step and feed the result back to the frozen BFN. Recompute the gradient with the same anchors.
+    cue_decode: Select the class with the largest logit in each cell. Hatched cells fall outside the measurements and are discarded.
+    cue_start: Both runs restart from identical Gaussian noise with the same prior. Only the right side receives anchor guidance.
   scenes:
-    - step: Predict
-      lead: Start with Gaussian noise.
-      body: 'The mask prior reads the latent \(\boldsymbol z_t\) and estimates the probability that each cell is observed. The overlay provisionally selects cells above 0.5 so you can compare them with the measured footprint.'
-    - step: Draw anchors
-      lead: Which measurements guide this trajectory?
-      body: 'Draw random anchors \(\boldsymbol y\) within the observed mask \(\boldsymbol M\). Circles mark the selected cells. The same anchors guide every reverse step.'
-    - step: Apply gradient
-      lead: Correct the base denoising step.
-      body: 'Compare the predicted probabilities with the anchor indicator over the full grid. The negative cross-entropy gradient \(-\nabla_{\boldsymbol z_t}\mathcal L_{\mathrm{guide}}\) adjusts the latent. Teal raises the tendency toward the observed class and brown lowers it.'
-    - step: Repeat
-      lead: Feed the corrected latent into the next step.
-      body: 'Repeat prediction, denoising and gradient correction with the same anchors. Watch the overlap on the right as the candidate region concentrates around the measurements in this run.'
-    - step: Train
-      lead: Which measurements are inputs, and which supply the targets?
-      body: 'Take the highest-logit class in each cell to obtain the binary mask \(\widehat{\boldsymbol M}\). Mint green cells mark the intersection of the masks and supply measurements to the field model. Yellow cells hold the query targets used to calculate its training loss.'
+    - step: Prior
+      body: The prior learns realistic shapes but does not know where this sample was measured. The hatched area has no measurements.
+    - step: Anchors
+      body: 'Draw anchors from measured cells in \(\boldsymbol M\) and keep their indicator map \(\boldsymbol y\) fixed. Both outlined cells are anchors.'
+    - step: One step
+      body: Differentiate with respect to the current latent and add the correction to the base step. The BFN weights stay frozen.
+    - step: Compare
+      body: Both maps show the updated latent’s observed-class probability on the same scale. Watch the lower outlined cell diverge.
+    - step: Split
+      body: The intersection gives the inputs. Other measurements supply query targets. The upper right-hand tracked cell remains a query despite being an anchor.

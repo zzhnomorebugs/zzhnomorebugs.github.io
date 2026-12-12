@@ -74,25 +74,20 @@
     });
   }
 
-  function guidanceCorrection(probability, anchors, filters) {
+  function guidanceCorrection(probability, anchors, filters, scale) {
     // Scaled negative gradient of mean binary cross-entropy with respect to z.
     // Back-propagation uses W transpose (W is row-normalized at the border).
     const correction = Array(size).fill(0);
+    if (scale === 0) return correction;
     probability.forEach(function (p, index) {
-      const delta = guidanceScale * spatialGain * (anchors[index] - p) / size;
+      const delta = scale * spatialGain * (anchors[index] - p) / size;
       for (const n of filters[index]) correction[n.index] += n.weight * delta;
     });
     return correction;
   }
 
-  window.incompleteMaskExample = function () {
-    const uniform = seededUniform(103);
-    const gaussian = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
-    let latent = Array.from({ length: size }, gaussian);
-    const initial = latent.map(sigmoid);
-    const observed = Array.from(observedRows.join(""), Number);
-    const anchors = observed.map(valid => Number(valid && uniform() < retention));
-    const filters = Array.from({ length: size }, (_, i) => neighborhood(i));
+  function sample(initialLogit, filters, anchors, scale) {
+    let latent = initialLogit;
     const steps = [];
 
     for (let j = 0; j < stepsCount; j += 1) {
@@ -103,19 +98,40 @@
       const nextAlpha = Math.cos(nextTime * Math.PI / 2);
       const nextSigma = Math.sin(nextTime * Math.PI / 2);
       const prediction = predict(latent, filters, time);
-      const base = latent.map(function (z, i) {
+      const baseLogit = latent.map(function (z, i) {
         // Use the predicted clean binary code and the implied noise for
         // a deterministic reverse diffusion step in the logit difference.
         const clean = 2.5 * (2 * prediction[i] - 1);
         const noise = (z - alpha * clean) / sigma;
         return nextAlpha * clean + nextSigma * noise;
       });
-      const gradient = guidanceCorrection(prediction, anchors, filters);
-      latent = base.map((z, i) => z + gradient[i]);
-      steps.push({ prediction, base: base.map(sigmoid), guided: latent.map(sigmoid), gradient });
+      // The correction acts on the logit difference, before conversion to a
+      // probability for display. The next prediction uses this updated latent.
+      const gradient = guidanceCorrection(prediction, anchors, filters, scale);
+      latent = baseLogit.map((z, i) => z + gradient[i]);
+      steps.push({
+        prediction, gradient, baseLogit, guidedLogit: latent,
+        base: baseLogit.map(sigmoid), guided: latent.map(sigmoid)
+      });
     }
 
     const generated = latent.map(z => Number(z > 0));
-    return { cols, rows, observed, anchors, initial, steps, generated };
+    return { steps, generated };
+  }
+
+  window.incompleteMaskExample = function () {
+    const uniform = seededUniform(103);
+    const gaussian = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+    const initialLogit = Array.from({ length: size }, gaussian);
+    const initial = initialLogit.map(sigmoid);
+    const observed = Array.from(observedRows.join(""), Number);
+    const anchors = observed.map(valid => Number(valid && uniform() < retention));
+    const filters = Array.from({ length: size }, (_, i) => neighborhood(i));
+
+    // Both trajectories share the noise, predictor and schedule. Draw the
+    // anchors only once, and change only the weight of the correction.
+    const { steps, generated } = sample(initialLogit, filters, anchors, guidanceScale);
+    const unguided = sample(initialLogit, filters, anchors, 0);
+    return { cols, rows, observed, anchors, initial, steps, generated, unguided };
   };
 })();
