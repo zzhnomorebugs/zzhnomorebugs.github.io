@@ -1,0 +1,50 @@
+.lab-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.lab-samples canvas {
+  display: block;
+  width: 100%;
+  max-width: 288px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: #fff;
+}
+[data-lab-field] canvas { image-rendering: pixelated; }
+[data-lab-field] label { margin: 0; font-weight: 600; }
+[data-lab-field] [for="lab-gap"] { white-space: nowrap; }
+.lab-readout {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-top: 1.15rem;
+  font-size: .81rem;
+  color: var(--demo-muted);
+}
+.lab-readout output { color: var(--global-text-color); font-variant-numeric: tabular-nums; font-weight: 600; }
+.lab-scale { display: flex; align-items: center; gap: .4rem; }
+.lab-scale i {
+  display: inline-block;
+  width: 7rem;
+  height: .55rem;
+  background: linear-gradient(to right, #215caa, #fcf9ee, #c03f27);
+}
+.lab-molecule-source { width: 100%; height: auto; }
+[data-lab-molecules] canvas { max-width: 230px; }
+@media (max-width: 660px) {
+  .lab-samples { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .lab-samples canvas { max-width: 215px; }
+  [data-lab-molecules] canvas { max-width: 168px; }
+  [data-lab-field] .research-demo__controls {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: .4rem .7rem;
+  }
+  [data-lab-field] .research-demo__controls button { grid-column: 1 / -1; justify-self: center; }
+  [data-lab-field] .research-demo__controls input { width: 100%; }
+  .lab-readout { flex-direction: column; }
+}

@@ -1,0 +1,22 @@
+<section class="research-demo" id="molecules">
+  <p class="research-demo__label">05 · Molecular diffusion</p>
+  <h2>{% if demo_zh %}从带噪坐标到分子构象，三条采样路径有何不同？{% else %}How do three samplers recover a molecular conformation from noise?{% endif %}</h2>
+  <p>{% if demo_zh %}三种采样方法使用同一个训练模型。拖动滑块，对比三条轨迹中局部结构逐渐成形的过程。{% else %}The trained model is the same in all three rows of the original figure. Drag the slider to see when local structures emerge under each sampling rule.{% endif %}</p>
+  <div class="research-demo__panel" data-lab-molecules data-project-animation>
+    <img class="lab-molecule-source" src="{{ base_path }}/images/research/se3-diffusion/drugs-trajectory.webp" width="2600" height="682" alt="{% if demo_zh %}三行依次为 LD、SDE 和 ODE 采样轨迹，每行十个状态{% else %}Ten snapshots for each sampler, from top to bottom LD, SDE and ODE{% endif %}">
+    <div class="research-demo__controls" hidden>
+      <button type="button" data-pause="{% if demo_zh %}暂停{% else %}Pause{% endif %}" data-resume="{% if demo_zh %}继续播放{% else %}Resume{% endif %}">{% if demo_zh %}暂停{% else %}Pause{% endif %}</button>
+      <input type="range" min="1" max="10" value="1" aria-label="{% if demo_zh %}采样快照{% else %}Sampling snapshot{% endif %}">
+      <output aria-live="off">1 / 10</output>
+    </div>
+    <div class="lab-samples" hidden>
+      {% assign methods = "LD,SDE,ODE" | split: "," %}
+      {% for method in methods %}
+      <div><h3>{{ method }}</h3><canvas width="230" height="230" aria-label="{{ method }} {% if demo_zh %}分子采样快照{% else %}sampling snapshot{% endif %}"></canvas></div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="research-demo__caption">{% if demo_zh %}每一帧对应原图中的一列。这里按展示顺序对齐十组快照，各方法的实际计算量不能由播放速度推断。{% else %}Each frame shows one column of the original figure. The ten snapshots align by display order. Playback speed does not measure computational cost.{% endif %}</p>
+  <a class="research-demo__more" href="{{ demo_prefix }}/research/se3-diffusion/#se3-results">{% if demo_zh %}查看完整轨迹与构象评估{% else %}Full trajectories and conformation metrics{% endif %} →</a>
+</section>
+<script src="{{ base_path }}/assets/js/lab-samplers.js?v={{ site.time | date: '%s' }}" defer></script>

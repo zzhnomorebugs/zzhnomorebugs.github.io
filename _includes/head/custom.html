@@ -13,6 +13,10 @@
 {% if page.layout == 'cv' %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/cv.css"/>
 {% endif %}
+{% if page.research_demos %}
+<link rel="stylesheet" href="{{ base_path }}/assets/css/research-demos.css?v={{ site.time | date: '%s' }}">
+<link rel="stylesheet" href="{{ base_path }}/assets/css/lab-samplers.css?v={{ site.time | date: '%s' }}">
+{% endif %}
 {% if page.research_project %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/retro-project.css?v={{ site.time | date: '%s' }}"/>
 {% if page.project_stylesheet %}<link rel="stylesheet" href="{{ base_path }}/assets/css/{{ page.project_stylesheet }}?v={{ site.time | date: '%s' }}"/>{% endif %}

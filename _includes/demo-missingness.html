@@ -1,0 +1,26 @@
+<section id="missingness" class="research-demo">
+  <p class="research-demo__label">02 · Missing data</p>
+  <h2>{% if demo_zh %}观测越少，哪些细节会先消失？{% else %}Which details disappear as observations get sparser?{% endif %}</h2>
+  <p>{% if demo_zh %}在同一个合成场上逐块隐藏观测。调整缺失比例，或保持比例不变，换一组缺失位置，比较细小涡纹和大尺度结构的变化。{% else %}Hide blocks of a synthetic field. Vary the missing fraction or move the gaps while keeping their number fixed. Compare the fine swirls with the broader patterns.{% endif %}</p>
+  <div class="research-demo__panel" data-lab-field hidden>
+    <div class="research-demo__controls">
+      <label for="lab-gap">{% if demo_zh %}缺失比例{% else %}Missing{% endif %}</label>
+      <input type="range" id="lab-gap" min="5" max="95" step="5" value="50">
+      <output for="lab-gap">50%</output>
+      <button type="button">{% if demo_zh %}更换位置{% else %}Move gaps{% endif %}</button>
+    </div>
+    <div class="lab-samples">
+      <div><h3>{% if demo_zh %}观测场{% else %}Observations{% endif %}</h3><canvas width="80" height="80" aria-label="{% if demo_zh %}灰色块内无观测{% else %}Gray blocks are missing{% endif %}"></canvas></div>
+      <div><h3>{% if demo_zh %}插值结果{% else %}Interpolation{% endif %}</h3><canvas width="80" height="80" aria-label="{% if demo_zh %}根据观测插值的场{% else %}Field interpolated from observations{% endif %}"></canvas></div>
+      <div><h3>{% if demo_zh %}完整参考场{% else %}Reference{% endif %}</h3><canvas width="80" height="80" aria-label="{% if demo_zh %}未遮挡的合成场{% else %}Unmasked synthetic field{% endif %}"></canvas></div>
+    </div>
+    <div class="lab-readout">
+      <span class="lab-scale">−1 <i></i> +1</span>
+      <span>{% if demo_zh %}灰色为缺失区域{% else %}Gray marks missing blocks{% endif %}</span>
+      <span>{% if demo_zh %}缺失区域的均方根误差{% else %}RMSE in the gaps{% endif %} <output data-rmse></output></span>
+    </div>
+  </div>
+  <noscript>{% if demo_zh %}请开启 JavaScript 以计算插值。{% else %}Enable JavaScript to run the interpolation.{% endif %}</noscript>
+  <p class="research-demo__caption">{% if demo_zh %}这是插值教学示例。保持观测值不变，通过迭代求解，让每个缺失点的值接近相邻点的平均值。完整场只用于生成观测和计算误差。论文中的扩散模型使用不同的重建方法。{% else %}This interpolation example keeps observed values fixed and solves for missing values by averaging neighboring points. The reference supplies the observations and the error calculation. The paper uses a different, diffusion-based reconstruction method.{% endif %}</p>
+  <a class="research-demo__more" href="{{ demo_prefix }}/research/incomplete-learning/#incomplete-supervision">{% if demo_zh %}看扩散模型如何利用有限观测{% else %}How diffusion learns from partial observations{% endif %} →</a>
+</section>

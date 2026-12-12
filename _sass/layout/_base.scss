@@ -2,6 +2,10 @@
    BASE ELEMENTS
    ========================================================================== */
 html {
+  --site-width: 1160px;
+  --site-gutter: 36px;
+  @media (max-width: 767px) { --site-gutter: 20px; }
+
   /* sticky footer fix */
   position: relative;
   min-height: 100%;

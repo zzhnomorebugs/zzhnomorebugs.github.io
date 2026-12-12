@@ -8,6 +8,10 @@ lang_switch_url: /zh/publications/
 {% include base_path %}
 
 <div class="publications-page">
+  <aside class="publications-page__nav">
+    {% include publications-nav.html %}
+  </aside>
+
   <div class="publications-page__content">
     <div class="wordwrap"> <sup>#</sup> corresponding author; * equal contribution; <sup>+</sup> project lead / mentorship.</div>
 
@@ -20,7 +24,7 @@ lang_switch_url: /zh/publications/
             {% continue %}
           {% endif %}
           {% unless title_shown %}
-            <h2>{{ category[1].title }}</h2><hr />
+            <h2 id="category-{{ category[0] | slugify }}">{{ category[1].title }}</h2><hr />
             {% assign title_shown = true %}
           {% endunless %}
           {% include archive-single.html %}
@@ -33,7 +37,4 @@ lang_switch_url: /zh/publications/
     {% endif %}
   </div>
 
-  <aside class="publications-page__nav">
-    {% include publications-nav.html %}
-  </aside>
 </div>

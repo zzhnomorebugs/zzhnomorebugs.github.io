@@ -1,0 +1,126 @@
+{% include base_path %}
+{% assign demo_prefix = base_path %}
+{% assign demo_zh = false %}
+{% if page.lang == "zh-CN" %}
+  {% assign demo_zh = true %}
+  {% assign demo_prefix = base_path | append: "/zh" %}
+{% endif %}
+{% assign field_images = base_path | append: "/images/research/incomplete-learning" %}
+{% assign physics_images = base_path | append: "/images/research/physical-dynamics" %}
+<script src="{{ base_path }}/assets/js/project-animation-playback.js?v={{ site.time | date: '%s' }}" defer></script>
+
+<div class="research-demos">
+  <div class="demo-intro">
+    <p>{% if demo_zh %}改变可见的信息，比较不同模型的预测，再逐帧检查生成过程。{% else %}Change what you can observe, compare predictions and step through the generation process.{% endif %}</p>
+    <a href="{{ demo_prefix }}/research/">← {% if demo_zh %}项目讲解{% else %}Project walkthroughs{% endif %}</a>
+  </div>
+  <nav class="demo-nav" aria-label="{% if demo_zh %}实验目录{% else %}Experiments{% endif %}">
+    <a href="#identifiability"><span>01</span> {% if demo_zh %}信息边界{% else %}Identifiability{% endif %}</a>
+    <a href="#missingness"><span>02</span> {% if demo_zh %}缺失比例{% else %}Missing data{% endif %}</a>
+    <a href="#comparison"><span>03</span> {% if demo_zh %}局部与全局{% else %}Local and global{% endif %}</a>
+    <a href="#physics"><span>04</span> {% if demo_zh %}物理约束{% else %}Physical constraints{% endif %}</a>
+    <a href="#molecules"><span>05</span> {% if demo_zh %}分子扩散{% else %}Molecular diffusion{% endif %}</a>
+  </nav>
+
+  {% capture sensor_one %}<math><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>{% endcapture %}
+  {% capture sensor_two %}<math><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math>{% endcapture %}
+  {% capture plus_one %}<math><semantics><mrow><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>{% endcapture %}
+  {% capture minus_one %}<math><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>{% endcapture %}
+  <section class="research-demo" id="identifiability">
+    <p class="research-demo__label">01 · Identifiability</p>
+    <h2>{% if demo_zh %}分开测量两个变量，能知道它们的关系吗？{% else %}Can separate measurements reveal how two variables are related?{% endif %}</h2>
+    <p>{% if demo_zh %}两台仪器分别测量 {{ sensor_one }} 和 {{ sensor_two }}。一种系统里，两者总是同号，另一种里总是异号。切换仪器，看看能否从读数区分这两个系统。{% else %}Two sensors measure {{ sensor_one }} and {{ sensor_two }}. Their signs always agree in one system and always differ in the other. Switch sensors to see which measurements distinguish the systems.{% endif %}</p>
+    <div class="research-demo__panel demo-observations">
+      <fieldset>
+        <legend>{% if demo_zh %}每个样本记录什么？{% else %}What do you record for each sample?{% endif %}</legend>
+        <input type="radio" name="demo-mask" id="observe-first" checked>
+        <label for="observe-first">{% if demo_zh %}只测第一项{% else %}First only{% endif %}</label>
+        <input type="radio" name="demo-mask" id="observe-second">
+        <label for="observe-second">{% if demo_zh %}只测第二项{% else %}Second only{% endif %}</label>
+        <input type="radio" name="demo-mask" id="observe-both">
+        <label for="observe-both">{% if demo_zh %}同时测量{% else %}Both{% endif %}</label>
+        <div class="demo-distributions">
+          {% for system in (1..2) %}
+          <div>
+            <h3>{% if system == 1 %}<math><semantics><msub><mi>P</mi><mo>+</mo></msub><annotation encoding="application/x-tex">P_+</annotation></semantics></math> · {% if demo_zh %}同号{% else %}Same sign{% endif %}{% else %}<math><semantics><msub><mi>P</mi><mo>−</mo></msub><annotation encoding="application/x-tex">P_-</annotation></semantics></math> · {% if demo_zh %}异号{% else %}Opposite signs{% endif %}{% endif %}</h3>
+            <div class="demo-pairs">
+              <span>{{ sensor_one }}</span><span>{{ sensor_two }}</span><span>{% if demo_zh %}概率{% else %}Probability{% endif %}</span>
+              {% for row in (1..2) %}
+              <span class="demo-x1"><span class="demo-sign {% if row == 1 %}positive{% else %}negative{% endif %}">{% if row == 1 %}{{ plus_one }}{% else %}{{ minus_one }}{% endif %}</span></span>
+              <span class="demo-x2"><span class="demo-sign {% if system == row %}positive{% else %}negative{% endif %}">{% if system == row %}{{ plus_one }}{% else %}{{ minus_one }}{% endif %}</span></span>
+              <span>50%</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="demo-verdict" aria-live="polite">
+          <span class="demo-partial">{% if demo_zh %}<strong>无法区分。</strong> 两个系统的可见读数都是一半 {{ plus_one }}、一半 {{ minus_one }}。斜线表示这次没有记录的值。{% else %}<strong>Indistinguishable.</strong> Both systems give {{ plus_one }} and {{ minus_one }} equally often. Stripes mark the unrecorded variable.{% endif %}</span>
+          <span class="demo-joint">{% if demo_zh %}<strong>可以区分。</strong> 当第一项为 {{ plus_one }} 时，同号系统的第二项一定是 {{ plus_one }}，异号系统的第二项一定是 {{ minus_one }}。{% else %}<strong>Distinguishable.</strong> When the first reading is {{ plus_one }}, the second is always {{ plus_one }} for the same-sign system and {{ minus_one }} for the opposite-sign system.{% endif %}</span>
+        </div>
+      </fieldset>
+    </div>
+    <p class="research-demo__caption">{% if demo_zh %}只要测量选择独立于样本值，每次只测一项，即使两台仪器轮流使用、样本再多，也只能知道两个边缘分布。{% else %}If sensor choice is independent of the values and you record just one reading per sample, even alternating sensors over infinitely many samples reveals only the marginals.{% endif %}</p>
+    <a class="research-demo__more" href="{{ demo_prefix }}/research/incomplete-learning/#incomplete-identifiability">{% if demo_zh %}从二维例子到一般的不可识别性证明{% else %}From two dimensions to the general impossibility result{% endif %} →</a>
+  </section>
+
+  {% include demo-missingness.html %}
+
+  <section class="research-demo" id="comparison">
+    <p class="research-demo__label">03 · Local and global reconstruction</p>
+    <h2>{% if demo_zh %}缺失块内的涡量结构能恢复多少？{% else %}How much of the vortex survives reconstruction?{% endif %}</h2>
+    <p>{% if demo_zh %}将一幅 Navier–Stokes 流场分为九块，只给模型看其中八块。拖动分隔线，比较两种模型对同一处缺失区域的预测。{% else %}The models see eight out of nine blocks of a Navier–Stokes field. Drag the divider to compare their predictions in the same missing block.{% endif %}</p>
+    <div class="research-demo__panel">
+      <div class="demo-compare">
+        <div>
+          <h3 class="demo-sides"><span>{% if demo_zh %}全域直接预测{% else %}Direct prediction{% endif %}</span><span>{% if demo_zh %}局部估计＋全局修正{% else %}Local + global{% endif %}</span></h3>
+          <div class="demo-split">
+            <img src="{{ field_images }}/ns-detail-corrected.webp" loading="lazy" width="600" height="600" alt="{% if demo_zh %}全局修正后的局部预测，红框内能看到细长蓝色结构{% else %}Globally corrected local prediction with an elongated blue feature inside the dashed red box{% endif %}">
+            <img src="{{ field_images }}/ns-detail-direct.webp" loading="lazy" width="600" height="600" alt="{% if demo_zh %}参数匹配的 IDCD 在红框内预测的场较平滑{% else %}Smoother prediction by the parameter-matched IDCD baseline inside the dashed red box{% endif %}">
+            <div class="demo-divider" aria-hidden="true"></div>
+            <input type="range" min="0" max="100" value="50" aria-label="{% if demo_zh %}全域直接预测占图像的百分比{% else %}Percentage of the image showing the direct prediction{% endif %}">
+          </div>
+        </div>
+        <div>
+          <h3>{% if demo_zh %}完整参考场 · 红框标出缺失块{% else %}Reference field · missing block in red{% endif %}</h3>
+          <a href="{{ field_images }}/ns-detail-reference.webp" class="image-popup"><img src="{{ field_images }}/ns-detail-reference.webp" loading="lazy" width="600" height="600" alt="{% if demo_zh %}完整流场中底部中央的块被隐藏，作为对照{% else %}Complete reference field with the withheld bottom-center block outlined{% endif %}"></a>
+        </div>
+      </div>
+      <div class="demo-colorbar">{% if demo_zh %}归一化场值{% else %}Normalized field value{% endif %}<img src="{{ field_images }}/ns-colorbar.svg" loading="lazy" width="276" height="36" alt="{% if demo_zh %}色标从蓝色负一经过白色零到红色正一{% else %}Blue is minus one, white is zero and red is plus one{% endif %}"></div>
+    </div>
+    <p class="research-demo__caption">{% if demo_zh %}分隔线两边都是预测。对照完整场底部中央的红框，参数匹配的 IDCD 在框内较平滑，局部估计经全局修正后保留了更明显的蓝色细长结构。这里展示一个样本，局部到全局模型集成了 8 组上下文。{% else %}Both sides of the divider are predictions. Compare the red box at the bottom center of the reference field. The parameter-matched IDCD prediction is smoother. The corrected local estimates preserve more of the elongated blue feature in this example, using an ensemble of eight contexts.{% endif %}</p>
+    <a class="research-demo__more" href="{{ demo_prefix }}/research/incomplete-learning/#incomplete-local-global">{% if demo_zh %}了解局部估计与全局修正{% else %}How global context refines local estimates{% endif %} →</a>
+  </section>
+
+  <section class="research-demo" id="physics">
+    <p class="research-demo__label">04 · Physical constraints</p>
+    <h2>{% if demo_zh %}加入动量约束，三体系统的总能量会如何变化？{% else %}How does a momentum constraint affect total energy?{% endif %}</h2>
+    <p>{% if demo_zh %}同步回放两组生成的三体轨迹。拖动时间轴暂停在同一时刻，再对照能量图中的两条深色曲线。{% else %}Replay two generated three-body trajectories in sync. Scrub to pause at the same time step and compare the two dark lines in the energy plot.{% endif %}</p>
+    <div class="research-demo__panel" data-project-animation data-lab-physics>
+      <div class="research-demo__controls" hidden>
+        <button type="button" data-pause="{% if demo_zh %}暂停{% else %}Pause{% endif %}" data-resume="{% if demo_zh %}继续播放{% else %}Resume{% endif %}">{% if demo_zh %}暂停{% else %}Pause{% endif %}</button>
+        <input type="range" min="0" max="9" value="0" aria-label="{% if demo_zh %}三体轨迹时间步{% else %}Three-body time step{% endif %}">
+        <output>0 / 9</output>
+      </div>
+      <div class="demo-physics-grid">
+        {% assign physics_cases = "baseline,momentum" | split: "," %}
+        {% for variant in physics_cases %}
+        <div>
+          <h3>{% if forloop.first %}{% if demo_zh %}无可行性训练项{% else %}No feasibility term{% endif %}{% else %}{% if demo_zh %}加入动量约束{% else %}Momentum constraint{% endif %}{% endif %}</h3>
+          <video muted playsinline preload="none" poster="{{ physics_images }}/three-body-{{ variant }}-rollout-poster.webp" data-src="{{ physics_images }}/three-body-{{ variant }}-rollout.mp4" aria-label="{% if demo_zh %}三体轨迹{% else %}Three-body trajectories{% endif %}"></video>
+          <a hidden class="image-popup demo-fallback" href="{{ physics_images }}/three-body-{{ variant }}-rollout.webp"><img src="{{ physics_images }}/three-body-{{ variant }}-rollout-poster.webp" width="800" height="800" loading="lazy" alt="{% if demo_zh %}查看三体轨迹动图{% else %}Open the animated three-body trajectory{% endif %}"></a>
+        </div>
+        {% endfor %}
+        <div>
+          <h3>{% if demo_zh %}能量随时间的变化{% else %}Energy over time{% endif %}</h3>
+          <a class="image-popup demo-energy" href="{{ physics_images }}/three-body-energy.webp"><img src="{{ physics_images }}/three-body-energy.webp" width="2500" height="1410" loading="lazy" alt="{% if demo_zh %}本例中，加入动量约束后的深橙色总能量曲线更平稳{% else %}In this example the dark orange total energy curve is steadier with the momentum constraint{% endif %}"></a>
+        </div>
+      </div>
+    </div>
+    <p class="research-demo__caption">{% if demo_zh %}轨迹的三种颜色对应三个粒子。能量图中，蓝色为无约束，橙色为加入动量约束，方块表示引力势能，圆点表示动能，叉号表示总能量。观察时间步 6，蓝色总能量曲线出现低谷。这个样本中，加入约束后的总能量变化较小，但仍有波动。{% else %}The three trajectory colors identify the particles. In the plot, blue denotes the baseline and orange the momentum-constrained model. Squares mark gravitational potential energy, circles kinetic energy and crosses total energy. Notice the dip in the blue total energy curve at step 6. In this example total energy varies less under the constraint, but it still fluctuates.{% endif %}</p>
+    <a class="research-demo__more" href="{{ demo_prefix }}/research/physical-dynamics/#physical-results">{% if demo_zh %}查看不同物理系统的实验结果{% else %}See results across physical systems{% endif %} →</a>
+  </section>
+
+  {% include demo-molecules.html %}
+</div>
+<script src="{{ base_path }}/assets/js/research-demos.js?v={{ site.time | date: '%s' }}" defer></script>

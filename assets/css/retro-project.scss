@@ -28,9 +28,8 @@
 }
 
 #main.retro-project {
-  max-width: 1160px;
   margin: 2.5rem auto 0;
-  padding: 0 2.25rem;
+  overflow-wrap: anywhere;
 }
 
 .retro-project *,
@@ -135,6 +134,7 @@
   .retro-project .project-animation-controls { display: none; }
 }
 
+.retro-related { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1.4rem; }
 .retro-back {
   display: inline-block;
   color: var(--retro-muted) !important;
@@ -525,11 +525,11 @@
 .retro-resources__legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 1.1rem 0 0; color: var(--retro-muted); font-size: 0.7rem; }
 
 @media (max-width: 740px) {
-  #main.retro-project { padding: 0 1.15rem; margin-top: 1.5rem; }
+  #main.retro-project { margin-top: 1.5rem; }
   .retro-project { font-size: 0.86rem; }
   .retro-eyebrow { margin-top: 2.1rem; }
   .retro-hero { padding-bottom: 2rem; }
-  .retro-outline { margin-right: -1.15rem; margin-left: -1.15rem; padding: 0 0.65rem; }
+  .retro-outline { margin-inline: calc(-1 * var(--site-gutter)); padding: 0 0.65rem; }
   .retro-outline ol { justify-content: flex-start; gap: 0.1rem; }
   .retro-outline a { padding: 0.8rem 0.68rem; }
   .retro-chapter { padding: 2.6rem 0; }

@@ -47,15 +47,7 @@ layout: default
       <section class="page__content" itemprop="text">
         {{ content }}
 
-        {% if page.paperurl or page.slidesurl or page.posterurl or page.githuburl %}
-          <div class="publication-links">
-            {% if page.arxivurl %}<a class="publication-link-btn" href="{{ page.arxivurl }}"{% include paper-link-target.html %}>arXiv</a>{% endif %}
-            {% if page.paperurl %}<a class="publication-link-btn" href="{{ page.paperurl }}"{% include paper-link-target.html %}>Paper</a>{% endif %}
-            {% if page.slidesurl %}<a class="publication-link-btn" href="{{ page.slidesurl }}"{% include paper-link-target.html %}>Slides</a>{% endif %}
-            {% if page.posterurl %}<a class="publication-link-btn" href="{{ page.posterurl }}"{% include paper-link-target.html %}>Poster</a>{% endif %}
-            {% if page.githuburl %}<a class="publication-link-btn publication-link-btn--code" href="{{ page.githuburl }}"{% include paper-link-target.html %}>Code</a>{% endif %}
-          </div>
-        {% endif %}
+        {% include publication-links.html paper=page %}
 
         {% if page.link %}<div><a href="{{ page.link }}" class="btn">{{ site.data.ui-text[site.locale].ext_link_label | default: "Direct Link" }}</a></div>{% endif %}
       </section>

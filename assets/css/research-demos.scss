@@ -1,0 +1,302 @@
+---
+---
+
+.research-demos {
+  --demo-red: #a54232;
+  --demo-green: #226f63;
+  --demo-blue: #3c5488;
+  --demo-surface: #fff;
+  --demo-accent: var(--demo-red);
+  --demo-line: var(--global-border-color);
+  --demo-muted: var(--global-text-color-light);
+  line-height: 1.72;
+  font-size: .94rem;
+  color: var(--global-text-color);
+}
+
+@mixin demo-dark {
+  --demo-red: #ffb3a4;
+  --demo-green: #91d4c6;
+  --demo-blue: #b9d3ff;
+  --demo-surface: #393939;
+}
+{% if site.site_theme == 'dark' %}
+.research-demos { @include demo-dark; }
+{% endif %}
+[data-theme="dark"] .research-demos, .dark .research-demos { @include demo-dark; }
+
+.research-demos [hidden] { display: none !important; }
+.research-demos a:focus-visible,
+.research-demos button:focus-visible,
+.research-demos input:focus-visible,
+.demo-observations input:focus-visible + label {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 3px;
+}
+.demo-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: 1.25rem;
+  color: var(--demo-muted);
+}
+.demo-intro p { margin: 0; }
+.demo-intro a, .research-demo__more { font-size: .85rem; text-underline-offset: .18em; }
+.demo-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.35rem;
+  padding: .52rem 0;
+  border-block: 1px solid var(--demo-line);
+}
+.research-demos .demo-nav a {
+  padding: .32rem 0;
+  text-decoration: none;
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--global-text-color);
+}
+.demo-nav a:hover { color: var(--demo-accent); }
+.demo-nav span { color: var(--demo-accent); margin-right: .15rem; font-size: .75rem; }
+.demo-nav a[href="#physics"], #physics { --demo-accent: var(--demo-green); }
+.demo-nav a[href="#molecules"], #molecules { --demo-accent: var(--demo-blue); }
+.research-demo { padding-top: 2rem; scroll-margin-top: 65px; }
+.research-demo + .research-demo { margin-top: 2.15rem; border-top: 1px solid var(--demo-line); }
+.research-demo h2 {
+  margin: 0 0 .65rem;
+  font-size: clamp(1.25rem, 2.3vw, 1.57rem);
+  line-height: 1.4;
+}
+.research-demo > p { margin: .35rem 0 .6rem; }
+.research-demo > .research-demo__label {
+  color: var(--demo-accent);
+  margin: 0 0 .55rem;
+  font-size: .71rem;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+.research-demo__panel {
+  margin: 1.1rem 0 .9rem;
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  border: 1px solid var(--demo-line);
+  background-color: var(--demo-surface);
+}
+.research-demo__panel h3 {
+  text-align: center;
+  margin: 0 0 .65rem;
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.research-demo__caption { font-size: .87rem; color: var(--demo-muted); }
+.research-demos .research-demo__more { color: var(--demo-accent); font-weight: 600; }
+
+.research-demo__controls {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  font-size: .85rem;
+  margin: 0 0 1.1rem;
+}
+.research-demo__controls button, .demo-observations label {
+  display: inline-block;
+  background: var(--demo-surface);
+  border-radius: 5px;
+  border: 1px solid var(--demo-line);
+  margin: 0;
+  padding: .5em .95em;
+  font-size: .85rem;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  color: var(--global-text-color);
+}
+.research-demo__controls button:hover, .demo-observations label:hover { border-color: var(--demo-accent); }
+.research-demo__controls input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  accent-color: var(--demo-accent);
+  cursor: pointer;
+}
+.research-demo__controls output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.research-demo__controls button { min-width: 6.2em; color: var(--demo-accent); }
+
+/* Each row is one equally likely outcome. Keep the unobserved signs hidden. */
+.demo-observations fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  min-width: 0;
+}
+.demo-observations legend { margin: 0 auto .6rem; font-size: .86rem; color: var(--demo-muted); }
+.demo-observations input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.demo-observations label { margin: .1rem; }
+.demo-observations input:checked + label {
+  background: var(--demo-accent);
+  border-color: var(--demo-accent);
+  color: var(--demo-surface);
+}
+.demo-distributions, .demo-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.demo-distributions { margin-top: 1.25rem; }
+.demo-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: .32rem;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+}
+.demo-pairs > span {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  font-size: .83rem;
+  color: var(--demo-muted);
+}
+.demo-x1, .demo-x2 { overflow: hidden; border-radius: 4px; }
+.demo-sign {
+  transition: none;
+  padding: .6rem 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.demo-sign.positive { color: #97402d; background: #fbeae4; }
+.demo-sign.negative { color: #29567f; background: #e1edf8; }
+#observe-first:checked ~ .demo-distributions .demo-x2,
+#observe-second:checked ~ .demo-distributions .demo-x1 {
+  background: repeating-linear-gradient(135deg, transparent, transparent 5px, var(--demo-line) 5px, var(--demo-line) 7px);
+}
+#observe-first:checked ~ .demo-distributions .demo-x2 .demo-sign,
+#observe-second:checked ~ .demo-distributions .demo-x1 .demo-sign { visibility: hidden; }
+/* Sort the second sensor's visible readings the same way for both systems. */
+#observe-second:checked ~ .demo-distributions > :last-child .demo-x2:nth-child(5) { grid-area: 3 / 2; }
+#observe-second:checked ~ .demo-distributions > :last-child .demo-x2:nth-child(8) { grid-area: 2 / 2; }
+.demo-verdict {
+  border-top: 1px solid var(--demo-line);
+  padding-top: 1rem;
+  margin-top: 1rem;
+  font-size: .88rem;
+}
+.demo-verdict strong { color: var(--demo-accent); }
+.demo-joint, #observe-both:checked ~ .demo-verdict .demo-partial { display: none; }
+#observe-both:checked ~ .demo-verdict .demo-joint { display: inline; }
+
+.demo-compare { align-items: end; }
+.demo-sides { display: flex; justify-content: space-between; align-items: end; gap: .5rem; }
+.demo-sides span:first-child { text-align: left; }
+.demo-sides span:last-child { text-align: right; }
+.demo-split { position: relative; --split: 50%; }
+.demo-split img, .demo-compare a, .demo-compare a img, .demo-physics-grid video,
+.demo-physics-grid a, .demo-physics-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.demo-split img:nth-child(2) {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  transition: none;
+}
+.demo-split input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  padding: 0;
+  border: none;
+  margin: 0;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.demo-split:focus-within { outline: 2px solid var(--demo-accent); outline-offset: 3px; }
+.demo-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #1c3449;
+  box-shadow: 0 0 0 1px white;
+}
+.demo-divider::after {
+  content: "↔";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #1c3449;
+  color: white;
+  font-weight: 700;
+  font-size: 1.15rem;
+  box-shadow: 0 0 0 2px white;
+}
+.demo-colorbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .65rem;
+  margin-top: 1rem;
+  color: var(--demo-muted);
+  font-size: .77rem;
+}
+.demo-colorbar img { width: 13rem; max-width: 60%; height: auto; background: white; }
+.demo-physics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+}
+.demo-physics-grid video { aspect-ratio: 1; }
+.demo-physics-grid > :last-child { display: flex; flex-direction: column; }
+.demo-physics-grid > :last-child a { margin-block: auto; }
+.demo-energy { position: relative; }
+.demo-energy::after {
+  content: "";
+  position: absolute;
+  top: 3%;
+  bottom: 8%;
+  left: var(--step-position, 11.26%);
+  border-left: 1.5px dashed #1e373b;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .demo-compare, .demo-distributions, .demo-physics-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .demo-compare, .demo-physics-grid { max-width: 23rem; margin-inline: auto; }
+  .demo-physics-grid video, .demo-physics-grid .demo-fallback { max-width: 16rem; margin-inline: auto; }
+  .demo-nav { gap: .08rem 1rem; }
+  .research-demo__panel { padding: 12px; }
+  .research-demo__controls { gap: .5rem; }
+  .demo-observations label { padding: .62em .55em; font-size: .8rem; margin: .1rem 0; }
+}
+@media (max-width: 370px) {
+  .demo-observations label { font-size: .73rem; padding-inline: .4em; }
+  .demo-sides { font-size: .8rem; }
+}

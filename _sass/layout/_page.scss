@@ -6,14 +6,9 @@
   @include container;
   @include clearfix;
   margin-top: 3em;
-  padding-left: 1.5em;
-  padding-right: 1.5em;
-
-  @include breakpoint($x-large) {
-    max-width: $x-large;
-    padding-left: 2em;
-    padding-right: 2em;
-  }
+  max-width: var(--site-width);
+  padding-left: var(--site-gutter);
+  padding-right: var(--site-gutter);
 
   &.main--no-sidebar {
     .page {

@@ -1,0 +1,11 @@
+{%- assign walkthrough_lang = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign walkthrough_lang = 'zh-CN' -%}{%- endif -%}
+{%- assign walkthrough_page = site.research | where: 'research_project', true | where: 'lang', walkthrough_lang | where_exp: 'entry', 'entry.published != false' | where: 'papers', include.slug | first -%}
+{%- if include.slug and walkthrough_page -%}
+  {{- walkthrough_page.url | relative_url -}}
+  {%- case include.slug -%}
+    {%- when 'incomplet-data' -%}#incomplete-supervision
+    {%- when 'ocean-imputation-mask' -%}#incomplete-mask-prior
+    {%- when 'global-local-field-reconstruction' -%}#incomplete-local-global
+  {%- endcase -%}
+{%- endif -%}

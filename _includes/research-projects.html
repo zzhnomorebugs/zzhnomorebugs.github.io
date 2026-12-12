@@ -1,13 +1,26 @@
-{% assign projects = site.research | where: "research_project", true | where_exp: "item", "item.published != false" %}
-{% if page.lang == "zh-CN" %}
-  {% assign projects = projects | where: "lang", "zh-CN" | sort: "order" %}
-{% else %}
-  {% assign projects = projects | where_exp: "item", "item.lang != 'zh-CN'" | sort: "order" %}
-{% endif %}
 {% if projects.size > 0 %}
-<section class="research-project-index" aria-label="{% if page.lang == 'zh-CN' %}项目列表{% else %}Project list{% endif %}">
+<div class="research-directory__toolbar" hidden>
+  <div class="timeline-filters" role="group" aria-label="{% if is_zh %}按方向筛选项目{% else %}Filter projects by topic{% endif %}">
+    <button type="button" data-topic="all" aria-pressed="true" aria-controls="research-projects">{% if is_zh %}全部方向{% else %}All topics{% endif %}</button>
+    {% for column in site.data.timeline.columns %}
+    <button type="button" data-topic="{{ forloop.index0 }}" aria-pressed="false" aria-controls="research-projects" style="--topic-color: {{ column.color }}">
+      <span class="timeline-dot" aria-hidden="true"></span>
+      {% if is_zh %}{{ column.short_label | default: column.label }}{% else %}{{ column.short_label_en | default: column.label_en }}{% endif %}
+    </button>
+    {% endfor %}
+  </div>
+  <span class="timeline-count" role="status" aria-atomic="true"><span data-project-count></span> / {{ projects.size }} {% if is_zh %}个项目{% else %}projects{% endif %}</span>
+</div>
+<section class="research-project-index" id="research-projects" aria-label="{% if is_zh %}项目列表{% else %}Project list{% endif %}">
   {% for project in projects %}
-  <article class="research-project-entry">
+  {% comment %}Use the first paper's timeline lane. The two protein walkthroughs have no paper yet.{% endcomment %}
+  {% assign paper_slug = project.papers | first %}
+  {% assign timeline_item = site.data.timeline.projects | where: "publication", paper_slug | first %}
+  {% assign lane = timeline_item.lane %}
+  {% if project.project_class == "protein-project" or project.project_class == "protein-foundation-project" %}
+    {% assign lane = 0 %}
+  {% endif %}
+  <article class="research-project-entry" data-project-topic="{{ lane }}"{% if lane != nil %} style="--topic-color: {{ site.data.timeline.columns[lane].color }}"{% endif %}>
     {% if project.project_image %}
     <a class="research-project-entry__image" href="{{ base_path }}{{ project.url }}" tabindex="-1" aria-hidden="true">
       <img src="{{ base_path }}{{ project.project_image }}" alt="" loading="lazy" width="960" height="480">

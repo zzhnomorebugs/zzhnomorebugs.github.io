@@ -1,12 +1,56 @@
-- path: /research/physical-dynamics/
-  title:
-    en: Physics-informed modeling
-    zh: 物理先验建模
+# Topic numbers match the columns and filter URLs in the research timeline.
 - path: /research/incomplete-learning/
-  title:
-    en: Incomplete observations
-    zh: 不完整观测
-- path: /research/retro/
-  title:
-    en: Structure-aware molecular generation
-    zh: 结构感知的分子生成
+  topic: 1
+  question:
+    zh: 从未见过完整的物理场，模型能学到什么？
+    en: What can a model learn if it never sees a complete field?
+  images:
+    - src: incomplete-learning/demo-chl.webp
+      zh: 黑海叶绿素观测呈斑块状分布
+      en: Patchy chlorophyll measurements in the Black Sea
+    - src: incomplete-learning/demo-nano.webp
+      zh: 波罗的海浮游植物观测中有大片空白
+      en: Gaps in phytoplankton measurements in the Baltic Sea
+    - src: incomplete-learning/demo-sss.webp
+      zh: 海表盐度观测呈狭长条带状分布
+      en: Narrow strips of sea surface salinity measurements
+  caption:
+    zh: 白色区域缺少海洋观测值
+    en: White marks gaps in ocean observations.
+  link:
+    zh: 从缺失数据中学习
+    en: Incomplete data
+- path: /research/physical-dynamics/
+  topic: 2
+  anchor: physical-results
+  question:
+    zh: 生成的轨迹看似合理，它满足守恒律吗？
+    en: Do realistic-looking trajectories obey conservation laws?
+  images:
+    - src: physical-dynamics/three-body-prior.webp
+      zh: 三体系统中三颗粒子的运动轨迹
+      en: Trajectories of three interacting bodies
+    - src: physical-dynamics/five-spring-prior.webp
+      zh: 由弹簧连接的五颗粒子的运动轨迹
+      en: Trajectories of five particles connected by springs
+  caption:
+    zh: 三体与五弹簧系统的生成轨迹
+    en: Three-body and five-spring trajectories
+  link:
+    zh: 查看守恒性实验
+    en: Particle motion
+- path: /research/se3-diffusion/
+  topic: 0
+  question:
+    zh: 原子间的距离变了，三维坐标该如何更新？
+    en: How can we update 3D coordinates from changes in atomic distances?
+  images:
+    - src: se3-diffusion/molecules-drugs-sde100.webp
+      zh: 通过扩散采样得到的十个分子的三维构象
+      en: Three-dimensional conformations of ten molecules sampled by diffusion
+  caption:
+    zh: 通过扩散采样生成的分子构象
+    en: Molecular shapes sampled by diffusion
+  link:
+    zh: 了解三维结构生成
+    en: 3D structures

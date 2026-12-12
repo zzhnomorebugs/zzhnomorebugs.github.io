@@ -18,7 +18,21 @@ layout: default
     {% if page.excerpt %}<meta itemprop="description" content="{{ page.excerpt | strip_html | escape }}">{% endif %}
 
     <header class="retro-hero">
-      <a class="retro-back" href="{{ base_path }}{{ project_research_url }}">← {% if page.lang == "zh-CN" %}项目讲解{% else %}Project Walkthroughs{% endif %}</a>
+      <div class="retro-related">
+        <a class="retro-back" href="{{ base_path }}{{ project_research_url }}">← {% if page.lang == "zh-CN" %}项目讲解{% else %}Project Walkthroughs{% endif %}</a>
+        {% assign lab_section = "" %}
+        {% case page.project_class %}
+          {% when "incomplete-project" %}{% assign lab_section = "identifiability" %}
+          {% when "physical-project" %}{% assign lab_section = "physics" %}
+          {% when "se3-project" %}{% assign lab_section = "molecules" %}
+        {% endcase %}
+        {% if lab_section != empty %}
+          <a class="retro-back" href="{{ base_path }}{{ project_research_url }}demos/#{{ lab_section }}">{% if page.lang == "zh-CN" %}互动实验室{% else %}Interactive Lab{% endif %} →</a>
+        {% endif %}
+        {% if page.project_class == "incomplete-project" or page.project_class == "protein-project" %}
+          <a class="retro-back" href="{{ base_path }}{{ project_research_url }}#research-notes">{% if page.lang == "zh-CN" %}推导笔记{% else %}Research notes{% endif %} →</a>
+        {% endif %}
+      </div>
       <p class="retro-eyebrow">{% if project_venues.size > 0 %}{{ project_venues | join: " · " }}{% else %}{{ page.project_eyebrow_area | default: page.project_area | escape }}{% endif %}</p>
       <h1 class="retro-hero__title">{{ project_title | escape }}</h1>
       {% if page.papers.size > 0 %}

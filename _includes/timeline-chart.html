@@ -40,7 +40,12 @@
     <ul>
       {% for project in timeline.projects %}
         {% assign pub = site.publications | where: 'slug', project.publication | first %}
-        <li>{% if pub %}<a href="{{ pub.url | relative_url }}">{{ project.name }}</a>{% else %}{{ project.name }}{% endif %} · {{ project.start }} – {{ project.end | default: 'Present' }}</li>
+        {% capture walkthrough_url %}{% include publication-walkthrough-url.html slug=project.publication %}{% endcapture %}
+        {% assign walkthrough_url = walkthrough_url | strip %}
+        <li>
+          {% if pub %}<a href="{{ publications_base | relative_url }}#publication-{{ pub.title | slugify }}">{{ project.name }}</a>{% else %}{{ project.name }}{% endif %} · {{ project.start }} – {{ project.end | default: 'Present' }}
+          {% if walkthrough_url != empty %} · <a href="{{ walkthrough_url | escape }}">{% if is_zh %}项目讲解{% else %}Project walkthrough{% endif %}</a>{% endif %}
+        </li>
       {% endfor %}
     </ul>
   </div>
@@ -55,6 +60,7 @@
 [
 {% for project in timeline.projects %}
   {% assign pub = site.publications | where: 'slug', project.publication | first %}
+  {% capture walkthrough_url %}{% include publication-walkthrough-url.html slug=project.publication %}{% endcapture %}
   {% assign pub_url = project.link %}
   {% if pub and pub_url == nil %}
     {% capture pub_anchor %}#publication-{{ pub.title | slugify }}{% endcapture %}
@@ -91,6 +97,7 @@
     "start": {{ project.start | jsonify }},
     "end": {{ project.end | jsonify }},
     "url": {{ pub_url | jsonify }},
+    "walkthrough": {{ walkthrough_url | strip | jsonify }},
     "image": {{ img_url | jsonify }},
     "summary": {{ summary | markdownify | strip_html | strip | jsonify | replace: '<', '\u003c' }},
     "paper": {{ pub.paperurl | jsonify }},

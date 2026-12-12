@@ -1,17 +1,18 @@
-{% include base_path %}
-{% assign travel_locale = "en" %}
-{% if page.lang == "zh-CN" %}
-  {% assign travel_locale = "zh" %}
-{% endif %}
-
-<ul class="travel-list">
+<ul class="home-travel">
   {% for entry in site.data.travel %}
-    {% assign entry_url = entry.urls[travel_locale] %}
     <li>
-      <a href="{{ base_path }}{{ entry_url }}" hreflang="{% if travel_locale == "zh" %}zh-CN{% else %}en{% endif %}">{{ entry.title[travel_locale] }}</a>
-      <span class="travel-list__meta">
-        {% if travel_locale == "zh" %}{{ entry.conference }} · {% endif %}<time datetime="{{ entry.date }}">{{ entry.month[travel_locale] }}</time>
+      <img src="{{ base_path }}{{ entry.preview }}" width="820" height="492" alt="{{ entry.cover_alt[home_lang] | escape }}" loading="lazy" decoding="async">
+      <h3><a href="{{ base_path }}{{ entry.urls[home_lang] }}" hreflang="{{ home_locale }}">{{ entry.title[home_lang] }}</a></h3>
+      <span class="home-travel__meta">
+        {% if home_lang == "zh" %}{{ entry.conference }} · {% endif %}<time datetime="{{ entry.date }}">{{ entry.month[home_lang] | split: " 年 " | last }}</time>
       </span>
+      {% if entry.project %}
+        {% assign travel_project_path = entry.project.path | prepend: home_prefix %}
+        {% assign travel_project = home_projects | where: "url", travel_project_path | first %}
+        {% if travel_project %}
+          <a class="home-travel__project" href="{{ base_path }}{{ travel_project.url }}{% if entry.project.anchor %}#{{ entry.project.anchor }}{% endif %}">{{ entry.project[home_lang] }} <span aria-hidden="true">→</span></a>
+        {% endif %}
+      {% endif %}
     </li>
   {% endfor %}
 </ul>

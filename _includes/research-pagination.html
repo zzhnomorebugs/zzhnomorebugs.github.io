@@ -5,6 +5,7 @@
 {% else %}
   {% assign research_items = site.research | where_exp: "item", "item.published != false" | where_exp: "item", "item.lang != 'zh-CN'" | sort: "order" %}
 {% endif %}
+{% assign research_items = research_items | where: "layout", "research" %}
 {% assign prev_item = nil %}
 {% assign next_item = nil %}
 {% assign found = false %}
@@ -29,7 +30,7 @@
       <span class="research-pagination__title">{{ prev_item.title | markdownify | remove: "<p>" | remove: "</p>" }}</span>
     </a>
   {% else %}
-    <a href="{{ base_path }}{% if page.lang == 'zh-CN' %}/zh/research/{% else %}/research/{% endif %}" class="pagination--pager research-pagination__prev">
+    <a href="{{ base_path }}{% if page.lang == 'zh-CN' %}/zh/research/{% else %}/research/{% endif %}#research-notes" class="pagination--pager research-pagination__prev">
       <span class="research-pagination__label">{% if page.lang == "zh-CN" %}返回目录{% else %}Back to index{% endif %}</span>
     </a>
   {% endif %}

@@ -1,0 +1,16 @@
+{% assign walkthrough_url = "" %}
+{% if include.paper.collection == "publications" %}
+  {% assign paper_slug = include.paper.slug %}
+  {% capture walkthrough_url %}{% include publication-walkthrough-url.html slug=paper_slug %}{% endcapture %}
+  {% assign walkthrough_url = walkthrough_url | strip %}
+{% endif %}
+{% if include.paper.paperurl or include.paper.arxivurl or include.paper.slidesurl or include.paper.posterurl or include.paper.githuburl or walkthrough_url != empty %}
+  <div class="publication-links">
+    {% if include.paper.arxivurl %}<a class="publication-link-btn" href="{{ include.paper.arxivurl }}"{% include paper-link-target.html %}>arXiv</a>{% endif %}
+    {% if include.paper.paperurl %}<a class="publication-link-btn" href="{{ include.paper.paperurl }}"{% include paper-link-target.html %}>Paper</a>{% endif %}
+    {% if include.paper.slidesurl %}<a class="publication-link-btn" href="{{ include.paper.slidesurl }}"{% include paper-link-target.html %}>Slides</a>{% endif %}
+    {% if include.paper.posterurl %}<a class="publication-link-btn" href="{{ include.paper.posterurl }}"{% include paper-link-target.html %}>Poster</a>{% endif %}
+    {% if include.paper.githuburl %}<a class="publication-link-btn publication-link-btn--code" href="{{ include.paper.githuburl }}"{% include paper-link-target.html %}>Code</a>{% endif %}
+    {% if walkthrough_url != empty %}<a class="publication-link-btn publication-link-btn--walkthrough" href="{{ walkthrough_url | escape }}">{% if page.lang == 'zh-CN' %}项目讲解{% else %}Project walkthrough{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
+  </div>
+{% endif %}

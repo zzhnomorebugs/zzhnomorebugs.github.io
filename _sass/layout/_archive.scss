@@ -198,6 +198,7 @@
   }
 }
 
+.publications-page__content > h2[id^="category-"],
 .archive__item[id^="publication-"] {
   scroll-margin-top: 7rem;
 }
@@ -379,13 +380,14 @@
 
   &__nav {
     display: block;
+    position: relative;
     margin: 0 0 1.25rem;
-    padding: 0.85rem 1rem;
     border: 1px solid var(--global-border-color);
     border-radius: 10px;
-    background: #fafafa;
+    background: var(--global-bg-color);
 
     @include breakpoint($large) {
+      order: 1;
       width: 220px;
       flex-shrink: 0;
       margin: 0;
@@ -406,19 +408,54 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin: 0 0 0.75rem;
-  padding: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.7rem 1rem;
   border: 0;
   background: transparent;
   color: var(--global-text-color);
-  font-size: $type-size-6;
+  font-size: 0.95rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   cursor: pointer;
 
+  &[aria-expanded='true'] span[aria-hidden] {
+    transform: rotate(180deg);
+  }
+
   @include breakpoint($large) {
     display: none;
+  }
+}
+
+// The mobile outline must close without moving the selected article.
+@media (max-width: $large - 1px) {
+  .js .publications-nav {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.35rem);
+    left: -1px;
+    right: -1px;
+    max-height: 60vh;
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    border: 1px solid var(--global-border-color);
+    border-radius: 10px;
+    background: var(--global-bg-color);
+    box-shadow: 0 8px 24px rgba(32, 36, 43, 0.1);
+  }
+
+  .no-js .publications-nav-toggle { display: none; }
+  .no-js .publications-nav.is-collapsed { display: block; padding: 1rem; }
+
+  .publications-nav .publications-nav__link {
+    padding: 0.6rem 0;
+    font-size: 0.9rem;
+    color: var(--global-text-color);
+    text-decoration: none;
   }
 }
 
@@ -561,4 +598,10 @@ a.publication-link-btn--code {
     border-color: var(--global-border-color);
     background: var(--global-bg-color);
   }
+}
+
+.publication-links a.publication-link-btn--walkthrough {
+  gap: 0.35em;
+  color: var(--global-link-color);
+  font-weight: 600;
 }

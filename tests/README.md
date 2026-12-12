@@ -33,6 +33,14 @@ node --test tests/browser/project-animation.cjs
 
 浏览器测试使用中英文页面，检查 BFN 双图在 390、680、681 和 1440 像素宽度下的布局与手机视口播放时机，也检查 BFN、RETRO、不完整物理场训练和蛋白质训练的播放控件。后台测试在 Chromium 中模拟 `document.hidden` 和 `visibilitychange`，视口检测与布局由浏览器实际执行。
 
+### 互动实验室
+
+```sh
+node --test tests/browser/research-lab.cjs
+```
+
+使用与研究项目动画相同的预览地址和浏览器设置。中英文用例检查观测切换、缺失比例、插值保留已知点和重建对比滑块。另在两种动态偏好下检查轨迹进入视口自动播放、暂停后离开并返回、继续播放、双视频进度和分子过渡帧。
+
 ### 双语游记阅读位置
 
 ```sh

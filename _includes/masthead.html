@@ -12,6 +12,8 @@
 {% assign current_nav_path = current_path %}
 {% if page.travel_slug %}
   {% assign current_nav_path = home_url | append: "travel/" %}
+{% elsif page.collection == 'research' or page.research_demos %}
+  {% assign current_nav_path = home_url | append: "research/" %}
 {% endif %}
 
 <div class="masthead">

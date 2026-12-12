@@ -36,22 +36,48 @@ layout: default
       </div>
     </header>
 
-    <nav class="home-research" aria-labelledby="research-interests">
-      <h2 id="research-interests">{% if home_lang == "zh" %}研究方向{% else %}Research interests{% endif %}</h2>
+    <nav class="home-research" aria-labelledby="research-interests" data-theme="{{ site.site_theme }}">
+      <div class="home-section__heading">
+        <h2 id="research-interests">{% if home_lang == "zh" %}我在研究的问题{% else %}Research questions{% endif %}</h2>
+        <a class="home-text-link" href="{{ base_path }}{{ home_prefix }}/research/">{% if home_lang == "zh" %}全部项目讲解{% else %}All projects{% endif %} <span aria-hidden="true">→</span></a>
+      </div>
       <ul class="home-research__topics">
         {% for item in site.data.research_interests %}
+          {% assign topic = site.data.timeline.columns[item.topic] %}
+          {% assign topic_label = topic.short_label_en %}
+          {% if home_lang == "zh" %}{% assign topic_label = topic.short_label %}{% endif %}
           {% assign topic_url = item.path | prepend: home_prefix %}
           {% assign topic_project = home_projects | where: "url", topic_url | first %}
-          <li>
-            {% if topic_project %}
-              <a href="{{ base_path }}{{ topic_project.url }}">{{ item.title[home_lang] }}</a>
-            {% else %}
-              {{ item.title[home_lang] }}
-            {% endif %}
+          <li class="home-topic" style="--topic-color: {{ topic.color }}">
+            <p class="home-topic__label">{{ topic_label | escape }}</p>
+            <h3>{{ item.question[home_lang] | replace: "，", "，<br>" }}</h3>
+            <figure>
+              <div class="home-topic__images">
+                {% for image in item.images %}
+                  <img src="{{ base_path }}/images/research/{{ image.src }}" alt="{{ image[home_lang] | escape }}" loading="lazy" decoding="async">
+                {% endfor %}
+              </div>
+              <figcaption>{{ item.caption[home_lang] }}</figcaption>
+            </figure>
+            <div class="home-topic__links">
+              {% if topic_project %}
+                <a class="home-topic__project" href="{{ base_path }}{{ topic_project.url }}{% if item.anchor %}#{{ item.anchor }}{% endif %}">{{ item.link[home_lang] }} <span aria-hidden="true">→</span></a>
+              {% endif %}
+              <a class="home-topic__timeline" href="{{ base_path }}{{ home_prefix }}/timeline/?topic={{ item.topic }}" aria-label="{% if home_lang == 'zh' %}{{ topic_label }}研究时间线{% else %}{{ topic_label | escape }} timeline{% endif %}">{% if home_lang == "zh" %}研究时间线{% else %}Timeline{% endif %}</a>
+            </div>
           </li>
         {% endfor %}
       </ul>
-      <a class="home-text-link home-research__all" href="{{ base_path }}{{ home_prefix }}/research/">{% if home_lang == "zh" %}全部项目讲解{% else %}All project walkthroughs{% endif %}</a>
+      <div class="home-research__more">
+        <a href="{{ base_path }}{{ home_prefix }}/research/demos/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+          {% if home_lang == "zh" %}互动实验室{% else %}Interactive Lab{% endif %}
+        </a>
+        <a href="{{ base_path }}{{ home_prefix }}/research/#research-notes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 19a2 2 0 0 1 2-2h13M8 8h7m-7 4h4"/></svg>
+          {% if home_lang == "zh" %}推导笔记{% else %}Research notes{% endif %}
+        </a>
+      </div>
     </nav>
 
     <section class="home-section" aria-labelledby="selected-publications">

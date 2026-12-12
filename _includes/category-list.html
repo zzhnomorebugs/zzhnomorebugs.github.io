@@ -1,6 +1,9 @@
 {% include base_path %}
-
-{% include base_path %}
+{% assign category_path = site.category_archive.path %}
+{% if page.collection == "publications" %}
+  {% assign category_path = "/publications/" %}
+  {% if page.lang == "zh-CN" %}{% assign category_path = "/zh/publications/" %}{% endif %}
+{% endif %}
 
 {% case site.category_archive.type %}
   {% when "liquid" %}
@@ -9,7 +12,9 @@
     {% assign path_type = nil %}
 {% endcase %}
 
-{% if site.category_archive.path %}
+{% if page.collection == "publications" %}{% assign path_type = "#category-" %}{% endif %}
+
+{% if category_path %}
   {% comment %}
     <!-- Sort alphabetically regardless of case e.g. a B c d E -->
     <!-- modified from http://www.codeofclimber.ru/2015/sorting-site-tags-in-jekyll/ -->
@@ -23,7 +28,7 @@
     {% for hash in category_hashes %}
       {% assign keyValue = hash | split: '#' %}
       {% capture category_word %}{{ keyValue[1] | strip_newlines }}{% endcapture %}
-      <a href="{{ base_path }}{{ category_word | slugify | prepend: path_type | prepend: site.category_archive.path }}" class="page__taxonomy-item" rel="tag">{{ category_word }}</a>{% unless forloop.last %}<span class="sep">, </span>{% endunless %}
+      <a href="{{ base_path }}{{ category_word | slugify | prepend: path_type | prepend: category_path }}" class="page__taxonomy-item" rel="tag">{{ category_word }}</a>{% unless forloop.last %}<span class="sep">, </span>{% endunless %}
     {% endfor %}
     </span>
   </p>

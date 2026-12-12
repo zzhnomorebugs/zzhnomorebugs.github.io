@@ -6,8 +6,8 @@
   --cv-line: #dfe8e7;
   --cv-paper: #fff;
   --cv-soft: #eff6f4;
-  width: calc(100% - 64px);
-  max-width: 1160px;
+  width: calc(100% - 2 * var(--site-gutter));
+  max-width: calc(var(--site-width) - 2 * var(--site-gutter));
   margin: 38px auto 80px;
   color: var(--cv-ink);
   font-size: 15px;
@@ -131,7 +131,7 @@
   .cv-skills strong { margin-bottom: 4px; }
 }
 @media (max-width: 800px) {
-  #main.cv-page { width: calc(100% - 36px); margin-top: 24px; }
+  #main.cv-page { margin-top: 24px; }
   .cv-hero { padding: 28px 26px 22px; }
   .cv-hero-art { width: 210px; height: 135px; top: 4px; right: 2px; opacity: .45; }
   .cv-identity { padding-right: 0; gap: 18px; }
@@ -149,7 +149,7 @@
   .cv-project-visual img { height: 110px; }
 }
 @media (max-width: 520px) {
-  #main.cv-page { width: calc(100% - 28px); font-size: 14px; }
+  #main.cv-page { font-size: 14px; }
   .cv-hero { padding: 23px 20px; border-radius: 12px; }
   .cv-hero-art { width: 170px; right: -6px; opacity: .3; }
   .cv-avatar { width: 66px; height: 74px; border-radius: 17px; }

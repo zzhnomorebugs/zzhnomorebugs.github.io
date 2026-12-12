@@ -2,6 +2,10 @@
     en: "Seoul · ICML 2026"
     zh: "独自去首尔参会"
   conference: "ICML 2026"
+  project:
+    path: /research/retro/
+    zh: 逆合成研究
+    en: Retrosynthesis
   date: "2026-07"
   month:
     en: "July 2026"
@@ -21,6 +25,11 @@
     en: "Rio de Janeiro · ICLR 2026"
     zh: "去里约参会"
   conference: "ICLR 2026"
+  project:
+    path: /research/incomplete-learning/
+    anchor: incomplete-supervision
+    zh: 不完整观测研究
+    en: Incomplete observations
   date: "2026-04"
   month:
     en: "April 2026"
@@ -40,6 +49,10 @@
     en: "Singapore · ICLR 2025"
     zh: "新加坡，会场内外"
   conference: "ICLR 2025"
+  project:
+    path: /research/physical-dynamics/
+    zh: 物理动力学研究
+    en: Physical dynamics
   date: "2025-04"
   month:
     en: "April 2025"

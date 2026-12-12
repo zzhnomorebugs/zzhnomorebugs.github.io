@@ -9,6 +9,10 @@ lang_switch_url: /publications/
 {% include base_path %}
 
 <div class="publications-page">
+  <aside class="publications-page__nav">
+    {% include publications-nav.html %}
+  </aside>
+
   <div class="publications-page__content">
     <div class="wordwrap"> <sup>#</sup> 通讯作者；* 共同贡献；<sup>+</sup> 项目负责人 / 指导。</div>
 
@@ -20,7 +24,7 @@ lang_switch_url: /publications/
             {% continue %}
           {% endif %}
           {% unless title_shown %}
-            <h2>{{ category[1].title_zh | default: category[1].title }}</h2><hr />
+            <h2 id="category-{{ category[0] | slugify }}">{{ category[1].title_zh | default: category[1].title }}</h2><hr />
             {% assign title_shown = true %}
           {% endunless %}
           {% include archive-single.html %}
@@ -33,7 +37,4 @@ lang_switch_url: /publications/
     {% endif %}
   </div>
 
-  <aside class="publications-page__nav">
-    {% include publications-nav.html %}
-  </aside>
 </div>

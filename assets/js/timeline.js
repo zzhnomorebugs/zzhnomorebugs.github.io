@@ -5,12 +5,12 @@
   const zh = document.documentElement.lang.startsWith('zh');
   const words = zh ? {
     present: '至今', period: '研究周期', publication: '论文 / 发表年份', ongoing: '进行中',
-    details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目',
+    details: '查看详情', paper: '论文', code: '代码', poster: '海报', record: '论文条目', walkthrough: '项目讲解',
     now: '现在', months: '个月', monthAxis: '月份', gap: '无项目时段', count: '个项目',
     project: '项目', image: '论文示意图', openImage: '查看原图', missing: '更多信息请查看论文。', collapse: '收起详情'
   } : {
     present: 'Present', period: 'Research period', publication: 'Publication / year', ongoing: 'Ongoing',
-    details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry',
+    details: 'View details', paper: 'Paper', code: 'Code', poster: 'Poster', record: 'Publication entry', walkthrough: 'Project walkthrough',
     now: 'Now', months: 'mo', monthAxis: 'Month', gap: 'No active projects', count: 'projects',
     project: 'Project', image: 'Research figure', openImage: 'Open full figure', missing: 'See the paper for more information.', collapse: 'Collapse details'
   };
@@ -756,6 +756,7 @@
     addLink(links, words.code, p.code);
     addLink(links, words.poster, p.poster);
     addLink(links, words.record, p.url);
+    addLink(links, words.walkthrough, p.walkthrough);
     return links;
   }
   function showDetails(p, button) {

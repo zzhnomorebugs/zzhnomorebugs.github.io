@@ -1,3 +1,42 @@
 {% include base_path %}
+{% assign research_items = site.research | where_exp: "item", "item.published != false" | sort: "order" %}
+{% assign is_zh = false %}
+{% assign research_prefix = "" %}
+{% if page.lang == "zh-CN" %}
+  {% assign is_zh = true %}
+  {% assign research_prefix = "/zh" %}
+  {% assign research_items = research_items | where: "lang", "zh-CN" %}
+{% else %}
+  {% assign research_items = research_items | where_exp: "item", "item.lang != 'zh-CN'" %}
+{% endif %}
+{% assign projects = research_items | where: "research_project", true %}
+{% assign notes = research_items | where: "layout", "research" %}
 
-{% include research-projects.html %}
+<div class="research-directory" data-research-index>
+  <nav class="research-directory__links" aria-label="{% if is_zh %}相关研究内容{% else %}Related research{% endif %}">
+    <a href="{{ base_path }}{{ research_prefix }}/research/demos/">{% if is_zh %}互动实验室{% else %}Interactive Lab{% endif %} <span aria-hidden="true">→</span></a>
+    {% if notes.size > 0 %}
+    <a href="#research-notes">{% if is_zh %}推导笔记{% else %}Research notes{% endif %} <span aria-hidden="true">↓</span></a>
+    {% endif %}
+    <a href="{{ base_path }}{{ research_prefix }}/timeline/" data-research-timeline>{% if is_zh %}研究时间线{% else %}Timeline{% endif %} <span aria-hidden="true">→</span></a>
+  </nav>
+
+  {% include research-projects.html %}
+
+  {% if notes.size > 0 %}
+  <section class="research-notes" id="research-notes" aria-labelledby="research-notes-title">
+    <h2 class="research-index-section-title" id="research-notes-title">{% if is_zh %}推导笔记{% else %}Research notes{% endif %}</h2>
+    <div class="research-index">
+      {% for note in notes %}
+      <article class="research-index-card">
+        <h3 class="research-index-card__title">
+          <a href="{{ base_path }}{{ note.url }}">{{ note.title }} <span aria-hidden="true">→</span></a>
+        </h3>
+        {% if note.excerpt %}<p class="research-index-card__summary">{{ note.excerpt | strip_html }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+<script src="{{ '/assets/js/research-index.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
