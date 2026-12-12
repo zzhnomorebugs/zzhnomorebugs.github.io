@@ -1,0 +1,146 @@
+zh-CN:
+  title: 窗口已经拼满全场，为什么还要全局修正？
+  intro: 数值示意 · 沿用 NANO 的窗口大小和步幅。橙圈始终标记同一个未观测点 \(i\)。
+  fallback: 覆盖目标点的四个窗口只利用各自片内的观测。即使拼成整幅参考场，远处的测量也要通过全局残差才能影响这个点。
+  nav: 局部估计与全局修正的五个阶段
+  play: 继续播放
+  pause: 暂停
+  replay: 重播
+  progress: 重建讲解进度
+  steps:
+    - name: 滑动窗口
+      cues:
+        - '窗口每次移动 16 格。每个小图只保留窗口内的观测。'
+        - '看小图里的橙圈。九个窗口中，只有四个能为 \(i\) 提供预测。'
+    - name: 共享预测
+      cues:
+        - '训练时从含查询点的窗口中抽一个。模型看不到查询真值，只用它计算损失。'
+        - '训练完成后冻结局部模型，九个窗口共用同一套参数。'
+        - '同一个点，四种邻域。这里用片内观测的距离加权平均示意局部预测。'
+    - name: 重叠平均
+      cues:
+        - '将四个预测放回各自在全场中的位置，它们在 \(i\) 汇合。'
+        - '\(W_i\) 是覆盖 \(i\) 的窗口集合。这里有四个预测，所以除以 4。'
+        - '对全场逐点平均。角落只有一个预测，边缘有两个，内部有四个。覆盖数只描述几何关系。'
+    - name: 全局修正
+      cues:
+        - '局部模型保持冻结。参考场一路直接送去相加，另一路和全域观测一起送进修正器。'
+        - '差异图只用可见信息。观测处比较测量与参考值，边界处比较四邻域内的观测均值与参考值。'
+        - '训练时只更新全局修正器。查询真值只在损失端与修正后的预测比较。'
+        - '推理时先加残差，再写回给定测量。\(i\) 没有观测，保留修正后的值。'
+    - name: 远端对照
+      cues:
+        - '虚线框圈出四个窗口的并集。固定噪声，只在右图删去框外的部分观测，再分别重算。'
+        - '两侧四个窗口的输入完全相同。\(i\) 的局部值不变，其他位置的参考值仍可能改变。'
+        - '远处的观测通过全局残差改变了 \(i\) 的预测。变化说明模型有响应，误差是否降低还要看实验。'
+  field: 观测场
+  patches: 重叠窗口
+  seen: 已观测
+  unknown: 未知
+  hit: 覆盖
+  local_input: 片内带噪观测
+  coordinates: 掩码、绝对坐标
+  local: 共享局部模型
+  train: 训练
+  frozen: 已冻结
+  patch_output: 片内预测
+  query: 查询真值
+  loss: 查询损失
+  forecasts: 各窗口对 \(i\) 的预测
+  prior: 局部参考
+  count: 覆盖数
+  context: 带噪上下文
+  mask: 观测掩码
+  discrepancy: 上下文差异
+  boundary: 边界差异
+  corrector: 全局修正器
+  train_only: 只训练此处
+  global_mean: 全域均值
+  residual: 残差
+  prediction: 修正后
+  restore: 写回测量
+  formula: 位置 \(i\)
+  before: 保留远端观测
+  after: 删去部分远端观测
+  union: 四个窗口的并集
+  removed: 删去的观测
+  rule: 算例取全域带噪观测均值与局部值之差的一半作为残差，保留两位小数。实际残差由修正器学习。
+  scene_labels:
+    - 逐行扫描完整网格，橙圈所在的位置出现在第 1、2、4、5 个窗口。
+    - 先用片内查询损失训练共享模型，再冻结它，读取覆盖同一点的四个预测。
+    - 四条连线在目标点汇合。每个位置用自己的覆盖数求平均。
+    - 六种输入进入全局修正器。参考场直接加上预测残差，训练时用查询真值评分，推理时写回已知测量。
+    - 并排比较相同噪声下的两次重建。只删除窗口并集外的一部分观测。
+en:
+  title: If the windows cover the whole field, why correct it globally?
+  intro: Numerical illustration · NANO window size and stride. The orange ring tracks one unobserved point \(i\).
+  fallback: Each of the four windows covering the target uses only its own observations. Distant measurements can affect this point through the global residual.
+  nav: Five steps from local estimates to global correction
+  play: Resume
+  pause: Pause
+  replay: Replay
+  progress: Reconstruction timeline
+  steps:
+    - name: Windows
+      cues:
+        - 'Move 16 cells at a time. Each crop contains only the observations inside that window.'
+        - 'Look for the orange ring. Only four of the nine windows can predict \(i\).'
+    - name: Predictor
+      cues:
+        - 'Train on one window sampled from those with queries. Query values enter only the loss.'
+        - 'Freeze the trained local model. All nine windows now use the same weights.'
+        - 'Four neighborhoods give four estimates at the same point. Here a distance-weighted mean illustrates the local predictor.'
+    - name: Average
+      cues:
+        - 'Place each prediction back at its field coordinates. The four estimates meet at \(i\).'
+        - '\(W_i\) contains the windows covering \(i\). There are four here, so divide by four.'
+        - 'Average at every point. The count is one in the corners, two along the edges and four inside. It measures coverage alone.'
+    - name: Correct
+      cues:
+        - 'Keep the local model frozen. Send its reference directly to the sum and also to the corrector with the full context.'
+        - 'Compare the reference with noisy measurements where observed, and with the mean of observed four-neighbors along the boundary.'
+        - 'Train only the global corrector. Query values enter the loss to score the corrected prediction.'
+        - 'At inference, add the residual and then restore the measurements. Point \(i\) is unobserved, so it keeps the prediction.'
+    - name: Compare
+      cues:
+        - 'The dashed box encloses the four windows. Fix the noise, remove some observations outside it on the right and recompute both fields.'
+        - 'All four windows have identical inputs. The local value at \(i\) stays fixed, though the reference can change elsewhere.'
+        - 'Distant observations affect \(i\) through the global residual. A change shows sensitivity. The experiments test whether error falls.'
+  field: Observed field
+  patches: Overlapping windows
+  seen: Observed
+  unknown: Unknown
+  hit: Covers
+  local_input: Noisy patch
+  coordinates: Mask, absolute coordinates
+  local: Shared predictor
+  train: Train
+  frozen: Frozen
+  patch_output: Patch estimate
+  query: Query values
+  loss: Query loss
+  forecasts: Window estimates at \(i\)
+  prior: Local reference
+  count: Coverage
+  context: Noisy context
+  mask: Mask
+  discrepancy: Context gap
+  boundary: Boundary gap
+  corrector: Global corrector
+  train_only: Train only this
+  global_mean: Global mean
+  residual: Residual
+  prediction: Corrected
+  restore: Restore data
+  formula: At \(i\)
+  before: Keep distant data
+  after: Remove a subset
+  union: Union of four windows
+  removed: Removed observations
+  rule: Here the residual is half the difference between the noisy global mean and the local estimate, rounded to two decimals. The trained corrector learns it.
+  scene_labels:
+    - Scan the field row by row. The ring appears in windows 1, 2, 4 and 5.
+    - Train with the patch query loss, then freeze the shared predictor to obtain four estimates at the same point.
+    - Four paths meet at the target. Each position has its own denominator.
+    - Six inputs feed the corrector. Add its residual directly to the reference. Score queries during training and restore measurements at inference.
+    - Compare two reconstructions at fixed noise after removing only some observations outside the union.

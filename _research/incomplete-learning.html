@@ -613,6 +613,7 @@ project_chapters:
   \]</div>
   <p>The residual output head is initialized to zero, so the prediction at the start of full-domain training is exactly the local prior. The model then learns where, in which direction, and by how much to correct it, with any predicted location allowed to change. The local model remains frozen throughout; whenever the context changes, its corresponding prior is rebuilt.</p>
   <p>Supervision still comes from real query values: at query locations, the temporarily hidden measurement minus the local prior tells the model the required correction. The local estimate need not already be the strongest standalone predictor. Its role is to provide a structured starting point that full-domain evidence can revise.</p>
+  {% include incomplete-local-global-animation.html %}
   <h3 id="incomplete-reconstruction">Connect the local reference and global residual in one reconstruction process</h3>
 <p>The entire pipeline depends only on available observations. Mask construction determines the practice tasks, the local model builds a reference, and the global model learns corrections. The supplied real measurements are restored during inference.</p>
   <h3>Explicitly show the corrector where the reference field disagrees with observations</h3>

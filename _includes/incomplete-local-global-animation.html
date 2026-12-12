@@ -1,0 +1,155 @@
+{% assign lg = site.data.incomplete_local_global[page.lang] %}
+<section class="idcd-animation local-global" id="incomplete-local-global-animation" data-project-animation aria-labelledby="lg-title">
+  <header class="idcd-animation__header">
+    <h3 id="lg-title">{{ lg.title }}</h3>
+    <p>{{ lg.intro }}</p>
+  </header>
+  <p class="lg-fallback">{{ lg.fallback }}</p>
+  <div class="lg-interactive" hidden>
+    <nav class="idcd-animation__steps" aria-label="{{ lg.nav }}">
+      {% for step in lg.steps %}
+      <button type="button" data-lg-step>
+        <span class="idcd-step__index" aria-hidden="true">0{{ forloop.index }}</span>
+        <span class="idcd-step__label">{{ step.name }}</span>
+      </button>
+      {% endfor %}
+    </nav>
+    <div class="idcd-animation__story">
+      <div class="lg-caption">
+        {% for step in lg.steps %}{% assign stage = forloop.index0 %}
+          {% for cue in step.cues %}<span data-lg-cue="{{ stage }}-{{ forloop.index0 }}" aria-hidden="true">{{ cue }}</span>{% endfor %}
+        {% endfor %}
+      </div>
+      <div class="lg-board">
+        <div class="lg-scan" data-lg-scene role="group" aria-label="{{ lg.scene_labels[0] }}">
+          <div class="lg-panel">
+            <strong>{{ lg.field }} · \(64\times64\)</strong>
+            <div class="lg-map">
+              <canvas data-map="context"></canvas>
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path class="lg-grid" d="M16 0V64 M32 0V64 M48 0V64 M0 16H64 M0 32H64 M0 48H64"/>
+                <g data-lg-outlines></g>
+                <rect data-lg-window width="32" height="32"/>
+              </svg>
+              <span class="lg-pin"></span>
+            </div>
+          </div>
+          <div class="lg-panel">
+            <strong>{{ lg.patches }} · \(32\times32\)</strong>
+            <div class="lg-tiles" data-lg-tiles></div>
+          </div>
+          <div class="lg-key">
+            <span><i class="lg-seen"></i>{{ lg.seen }}</span>
+            <span><i class="lg-empty"></i>{{ lg.unknown }}</span>
+            <span><i class="lg-ring"></i>{{ lg.hit }} \(i\) <b data-lg-hits></b></span>
+          </div>
+        </div>
+
+        <div class="lg-local" data-lg-scene role="group" aria-label="{{ lg.scene_labels[1] }}">
+          <div class="lg-graph lg-training">
+            <div class="lg-node" data-node="input">{{ lg.local_input }}<span>{{ lg.coordinates }}</span></div>
+            <div class="lg-node lg-model" data-node="shared">{{ lg.local }}
+              <span class="lg-state"><span>{{ lg.train }}</span><span>{{ lg.frozen }}</span></span>
+            </div>
+            <div class="lg-node" data-node="patch">{{ lg.patch_output }}<span>\(\hat x_i^{(w)}\)</span></div>
+            <div class="lg-node lg-supervision" data-node="localLoss">{{ lg.loss }}</div>
+            <div class="lg-node lg-supervision" data-node="localQuery">{{ lg.query }}</div>
+          </div>
+          <strong>{{ lg.forecasts }}</strong>
+          <div class="lg-crops" data-lg-crops></div>
+        </div>
+
+        <div class="lg-average" data-lg-scene role="group" aria-label="{{ lg.scene_labels[2] }}">
+          <div class="lg-join">
+            <strong>{{ lg.forecasts }}</strong>
+            <strong>{{ lg.prior }}</strong>
+            <div class="lg-votes" data-lg-votes></div>
+            <div class="lg-map">
+              <canvas data-map="prior"></canvas>
+              <span class="lg-pin"></span>
+            </div>
+          </div>
+          <div class="lg-panel lg-count">
+            <strong>{{ lg.count }} \(\lvert W_i\rvert\)</strong>
+            <div class="lg-map"><canvas data-map="count"></canvas><div class="lg-counts"></div></div>
+          </div>
+          <div class="lg-math">
+            <div class="lg-expression">
+              <span>\(\displaystyle\bar x_i=\)</span>
+              <span>\(\displaystyle\frac{1}{|W_i|}\)</span>
+              <span>\(\displaystyle\sum_{w\in W_i}\hat x_i^{(w)}\)</span>
+            </div>
+            <div class="lg-values"><div class="lg-fraction"><span data-lg-sum></span><span data-lg-divisor></span></div>
+              <span>= <b data-number="prior"></b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg-global" data-lg-scene role="group" aria-label="{{ lg.scene_labels[3] }}">
+          <div class="lg-graph lg-correction">
+            <div class="lg-bundle" data-node="inputs">
+              {% assign channels = 'context mask prior count discrepancy boundary' | split: ' ' %}
+              {% for channel in channels %}
+              <div data-input="{{ channel }}">
+                {% if channel == 'prior' %}
+                <div class="lg-map"><canvas data-map="prior"></canvas><span class="lg-pin"></span></div>
+                {% else %}
+                <canvas data-map="{{ channel }}"></canvas>
+                {% endif %}
+                <span>{{ lg[channel] }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="lg-node lg-model" data-node="corrector">{{ lg.corrector }}<span>{{ lg.train_only }}</span></div>
+            <div class="lg-node lg-warm" data-node="residual">{{ lg.residual }}<span>\(r_i\)</span></div>
+            <div class="lg-node" data-node="sum">{{ lg.prediction }}<span>\(\hat x_i\)</span></div>
+            <div class="lg-node lg-supervision" data-node="globalQuery">{{ lg.query }}</div>
+            <div class="lg-node lg-supervision" data-node="globalLoss">{{ lg.loss }}</div>
+            <div class="lg-node" data-node="restore"><div class="lg-map"><canvas data-map="prediction"></canvas><canvas data-map="output"></canvas><span class="lg-pin"></span></div>{{ lg.restore }}</div>
+          </div>
+          <div class="lg-math lg-equation">
+            <span>{{ lg.formula }}</span>
+            <span>\(\bar x_i\)<b data-number="prior"></b></span>
+            <span class="lg-warm">\(+\,r_i\)<b>+ <span data-number="residual"></span></b></span>
+            <span>\(=\,\hat x_i\)<b>= <span data-number="prediction"></span></b></span>
+          </div>
+        </div>
+
+        <div class="lg-compare" data-lg-scene role="group" aria-label="{{ lg.scene_labels[4] }}">
+          <div class="lg-key">
+            <span><i class="lg-box"></i>{{ lg.union }}</span>
+            <span><i class="lg-deleted"></i>{{ lg.removed }}</span>
+          </div>
+          {% assign cases = 'before after' | split: ' ' %}
+          {% for case_name in cases %}
+          <div class="lg-panel" data-run="{{ case_name }}">
+            <strong>{{ lg[case_name] }}</strong>
+            <div class="lg-map">
+              <canvas data-map="kept"></canvas>
+              <canvas data-map="removed"></canvas>
+              <span class="lg-union"></span>
+              <span class="lg-pin"></span>
+            </div>
+            <span class="lg-mean">{{ lg.global_mean }} <b data-mean></b></span>
+            <div class="lg-result">
+              <span>\(\bar x_i\)<b data-number="prior"></b></span>
+              <span class="lg-warm">\(+\,r_i\)<b>+ <span data-number="residual"></span></b></span>
+              <span>\(=\,\hat x_i\)<b>= <span data-number="prediction"></span></b></span>
+            </div>
+          </div>
+          {% endfor %}
+          <div class="lg-rule">{{ lg.rule }}</div>
+        </div>
+      </div>
+      <div class="project-animation-controls">
+        <button type="button" class="project-animation-controls__play" data-lg-toggle data-play="{{ lg.play }}" data-pause="{{ lg.pause }}">{{ lg.play }}</button>
+        <button type="button" data-lg-replay>{{ lg.replay }}</button>
+        <div class="project-animation-controls__timeline">
+          <input class="project-animation-controls__progress" type="range" min="0" step="0.1" value="0" data-lg-seek aria-label="{{ lg.progress }}">
+          <time class="project-animation-controls__time" aria-hidden="true"></time>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="{{ base_path }}/assets/js/incomplete-local-global.js?v={{ site.time | date: '%s' }}" defer></script>
