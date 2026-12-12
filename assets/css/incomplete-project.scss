@@ -188,10 +188,11 @@
   margin: 0;
 }
 .incomplete-field-scale {
-  width: min(100%, 560px);
+  width: 100%;
+  max-width: 560px;
   margin: 0.5rem auto 0;
 }
-.incomplete-field-scale--ns { width: min(100%, 940px); }
+.incomplete-field-scale--ns { max-width: 940px; }
 .incomplete-field-ticks { display: none; }
 /* Preserve the original gradient and tick marks. At narrow widths, typeset
    the same numbers at the tick centers of the 600 and 940 px source images. */
@@ -219,8 +220,8 @@
   }
 }
 .incomplete-field-example dialog {
-  width: min(96vw, 1220px);
-  max-width: 96vw;
+  width: 96vw;
+  max-width: 1220px;
   max-height: 96vh;
   margin: auto;
   padding: 0.7rem clamp(0.55rem, 2vw, 1.5rem) 1rem;
@@ -247,12 +248,13 @@
 }
 .incomplete-field-example dialog .incomplete-animated-panel__viewport { cursor: zoom-out; }
 @media (min-width: 741px) {
-  .incomplete-field-example dialog [data-field-stage] { max-width: max(800px, calc(190vh - 33rem)); margin: auto; }
+  .incomplete-field-example dialog [data-field-stage] { max-width: clamp(800px, calc(190vh - 33rem), 1220px); margin: auto; }
 }
 @media (max-width: 740px) {
   .incomplete-field-example .incomplete-animated-panels {
     grid-template-columns: 1fr;
-    max-width: min(100%, clamp(244px, 33svh, 360px));
+    width: 100%;
+    max-width: clamp(244px, 33svh, 360px);
     gap: 0.55rem;
   }
   .incomplete-field-example dialog .incomplete-animated-panels { max-width: 100%; }
