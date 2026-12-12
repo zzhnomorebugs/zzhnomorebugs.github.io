@@ -126,6 +126,27 @@ async function exercise(t, lang, mobile, reducedMotion) {
     }
   }
 
+  // A query is a held-out measurement. It must not be needed to reconstruct
+  // the missing point. Seek in both directions through the two freeze events.
+  for (const [graph, train, infer] of [['.lg-training', 15.6, 21], ['.lg-correction', 47.5, 52]]) {
+    for (const [at, frozen] of [[train, false], [infer, true], [train, false]]) {
+      await seek.evaluate((slider, t) => {
+        slider.value = t;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }, at);
+      const view = await root.locator(graph).evaluate(el => {
+        const alpha = node => Number(getComputedStyle(node).opacity);
+        return {
+          state: el.querySelector('.lg-state [aria-hidden=false]').textContent.trim(),
+          loss: [...el.querySelectorAll('.lg-supervision, [data-loss-link]')].map(alpha),
+          output: alpha(el.querySelector('.lg-inference')),
+        };
+      });
+      assert.equal(view.state === (lang === 'zh' ? '已冻结' : 'Frozen'), frozen);
+      assert.deepEqual(view.loss, Array(4).fill(frozen ? 0 : 1));
+      assert.equal(view.output, frozen ? 1 : 0);
+    }
+  }
   await center(seek);
   const box = await seek.boundingBox();
   const mouse = fraction => page.mouse.move(box.x + fraction * box.width, box.y + box.height / 2, { steps: 8 });

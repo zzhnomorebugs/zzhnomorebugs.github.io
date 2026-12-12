@@ -163,6 +163,17 @@
 .lg-model > span { color: inherit; }
 .lg-state { display: grid; align-items: center; }
 .lg-supervision { color: var(--idcd-context-ink); }
+.lg-inference {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.3rem;
+  font-size: 0.76rem;
+  color: var(--retro-muted);
+}
+.lg-inference b { color: var(--lg-teal); }
+.lg-training .lg-inference { grid-area: 1 / 4 / 2 / 6; flex-direction: column; }
+.lg-correction .lg-inference { grid-area: 2 / 2 / 3 / 6; }
 .lg-warm, .lg-equation .lg-warm, .lg-result .lg-warm { color: var(--lg-rust); }
 .lg-crops { grid-template-columns: repeat(4,minmax(0,1fr)); max-width: 39rem; width: 100%; justify-self: center; }
 .lg-crops > div { display: grid; justify-items: center; gap: 0.35rem; }
@@ -247,6 +258,8 @@
     grid-template-columns: repeat(3,minmax(0,1fr));
     grid-template-areas: "input shared patch" ". localQuery localLoss";
   }
+  .lg-training .lg-inference { grid-area: 2 / 1 / 3 / 4; }
+  .lg-correction .lg-inference { grid-area: 3 / 1 / 4 / 3; flex-direction: column; }
   .lg-node { padding: 0.26rem 0.1rem; min-height: 3.25rem; line-height: 1.3; }
   .lg-board .lg-crops { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 18rem; gap: 0.6rem; }
   .lg-crops .lg-tile { max-width: 5.1rem; }

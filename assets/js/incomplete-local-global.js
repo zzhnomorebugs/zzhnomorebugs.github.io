@@ -100,6 +100,7 @@
   const scenes = all("[data-lg-scene]"), steps = all("[data-lg-step]");
   const { full, reduced, removed } = example();
   const estimates = full.votes[target];
+  find("[data-lg-covering]").textContent = estimates.map(({id}) => id).join(" · ");
   const format = n => n.toFixed(2);
   const clamp = n => Math.max(0, Math.min(1, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -206,11 +207,12 @@
     nodes[el.dataset.node] = el;
   }
   const edges = [];
-  function arrow(container, start, color, route) {
+  function arrow(container, start, color, route, trainingOnly = false) {
     const layer = find(".lg-edges", container) || svg(container, "svg", { class: "lg-edges", "aria-hidden": true });
-    const path = svg(layer, "path", { "data-lg-arrow": "", pathLength: 1, fill: "none",
+    const line = trainingOnly ? svg(layer, "g", { "data-loss-link": "" }) : layer;
+    const path = svg(line, "path", { "data-lg-arrow": "", pathLength: 1, fill: "none",
       stroke: color, "stroke-width": 1.7, "stroke-linejoin": "round", "stroke-dasharray": 1 });
-    const head = svg(layer, "path", { d: "M-6 -3.5L0 0L-6 3.5", stroke: color, "stroke-width": 1.7, fill: "none" });
+    const head = svg(line, "path", { d: "M-6 -3.5L0 0L-6 3.5", stroke: color, "stroke-width": 1.7, fill: "none" });
     edges.push({ container, start, path, head, route, scene: container.closest("[data-lg-scene]") });
   }
   const teal = "var(--lg-teal)", rust = "var(--lg-rust)", violet = "var(--idcd-context-ink)";
@@ -220,9 +222,9 @@
   const down = (a, b) => [[a.x, a.b + 2], [b.x, b.t - 3]];
   arrow(training, 0.6, teal, p => across(p.input, p.shared));
   arrow(training, 1.9, teal, p => across(p.shared, p.patch));
-  arrow(training, 3.1, violet, p => narrow() ? down(p.patch, p.localLoss) : across(p.patch, p.localLoss));
+  arrow(training, 3.1, violet, p => narrow() ? down(p.patch, p.localLoss) : across(p.patch, p.localLoss), true);
   arrow(training, 3.1, violet, p => narrow() ? across(p.localQuery, p.localLoss) :
-    [[p.localQuery.l - 2, p.localQuery.y], [p.localLoss.r + 3, p.localLoss.y]]);
+    [[p.localQuery.l - 2, p.localQuery.y], [p.localLoss.r + 3, p.localLoss.y]], true);
   votes.forEach((el, i) => arrow(joining, 0.5 + i * 1.18, teal, (p, box) => {
     const a = box(el), b = box(find(".lg-pin", joining));
     const angle = Math.atan2(b.y - a.y, b.x - a.r);
@@ -245,8 +247,8 @@
     if (!narrow()) return down(p.sum, p.globalLoss);
     const y = (p.sum.b + p.restore.t) / 2;
     return [[p.sum.x - 14, p.sum.b + 2], [p.sum.x - 14, y], [p.globalLoss.x, y], [p.globalLoss.x, p.globalLoss.t - 3]];
-  });
-  arrow(correction, 8.8, violet, p => across(p.globalQuery, p.globalLoss));
+  }, true);
+  arrow(correction, 8.8, violet, p => across(p.globalQuery, p.globalLoss), true);
   arrow(correction, 13, teal, p => narrow() ? down(p.sum, p.restore) : across(p.sum, p.restore));
 
   function layout() {
@@ -280,8 +282,30 @@
   const ease = n => (1 - Math.cos(Math.PI * clamp(n))) / 2;
   const fade = (el, amount) => { el.style.opacity = amount; };
   const selected = (el, show) => el.setAttribute("aria-hidden", String(!show));
-  const lit = (el, t, at, floor = 0.16) => fade(el, mix(floor, 1, ease((t - at) / 0.65)));
-  const states = all(".lg-state > span");
+  const lit = (el, t, at, floor = 0.16, opacity = 1) => fade(el, opacity * mix(floor, 1, ease((t - at) / 0.65)));
+  // The loss scores held-out measurements during training, never the unobserved
+  // target in the example. Derive both paths from time so reverse seeks agree.
+  function modelPhase(graph, freezeAt, queryAt, lossAt) {
+    const states = all(".lg-state > span", graph);
+    const query = find('[data-node$="Query"]', graph);
+    const loss = find('[data-node$="Loss"]', graph);
+    const links = all("[data-loss-link]", graph);
+    const inference = find(".lg-inference", graph);
+    return t => {
+      const frozen = t >= freezeAt;
+      const opacity = ease((freezeAt - t) / 0.5);
+      states.forEach((el, i) => selected(el, i === Number(frozen)));
+      selected(query, !frozen);
+      selected(loss, !frozen);
+      lit(query, t, queryAt, 0.16, opacity);
+      lit(loss, t, lossAt, 0.16, opacity);
+      for (const el of links) fade(el, opacity);
+      selected(inference, frozen);
+      fade(inference, ease((t - freezeAt) / 0.5));
+    };
+  }
+  const localPhase = modelPhase(training, cues[1][0], 2.6, 3.7);
+  const globalPhase = modelPhase(correction, cues[3][2], 8.15, 9.35);
   const inputs = all("[data-input]");
   const counts = find(".lg-count"), priorField = find("canvas", joining);
   const formula = all(".lg-expression > span"), average = find(".lg-values > span");
@@ -315,9 +339,7 @@
   function predict(t) {
     lit(nodes.shared, t, 1.15);
     lit(nodes.patch, t, 2.5);
-    lit(nodes.localQuery, t, 2.6);
-    lit(nodes.localLoss, t, 3.7);
-    states.forEach((el, i) => selected(el, i === Number(t >= 5.5)));
+    localPhase(t);
     crops.forEach((el, i) => lit(el, t, 6.2 + i * 0.98, 0));
   }
   function averageAtPoint(t) {
@@ -339,8 +361,7 @@
     lit(nodes.corrector, t, 5.1);
     lit(nodes.residual, t, 6.45);
     lit(nodes.sum, t, 7.65);
-    lit(nodes.globalQuery, t, 8.15);
-    lit(nodes.globalLoss, t, 9.35);
+    globalPhase(t);
     lit(nodes.restore, t, 13.35);
     lit(writeback, t, 13.8, 0);
     equation.slice(1).forEach((el, i) => lit(el, t, [0.3, 6.6, 7.8][i], 0));

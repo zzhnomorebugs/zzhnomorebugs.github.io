@@ -51,9 +51,10 @@
             <div class="lg-node lg-model" data-node="shared">{{ lg.local }}
               <span class="lg-state"><span>{{ lg.train }}</span><span>{{ lg.frozen }}</span></span>
             </div>
-            <div class="lg-node" data-node="patch">{{ lg.patch_output }}<span>\(\hat x_i^{(w)}\)</span></div>
+            <div class="lg-node" data-node="patch">{{ lg.patch_output }}<span>\(\hat{\boldsymbol x}^{(w)}\)</span></div>
             <div class="lg-node lg-supervision" data-node="localLoss">{{ lg.loss }}</div>
             <div class="lg-node lg-supervision" data-node="localQuery">{{ lg.query }}</div>
+            <div class="lg-inference">{{ lg.covering }}<b data-lg-covering></b></div>
           </div>
           <strong>{{ lg.forecasts }}</strong>
           <div class="lg-crops" data-lg-crops></div>
@@ -100,11 +101,14 @@
               </div>
               {% endfor %}
             </div>
-            <div class="lg-node lg-model" data-node="corrector">{{ lg.corrector }}<span>{{ lg.train_only }}</span></div>
-            <div class="lg-node lg-warm" data-node="residual">{{ lg.residual }}<span>\(r_i\)</span></div>
-            <div class="lg-node" data-node="sum">{{ lg.prediction }}<span>\(\hat x_i\)</span></div>
+            <div class="lg-node lg-model" data-node="corrector">{{ lg.corrector }}
+              <span class="lg-state"><span>{{ lg.train_only }}</span><span>{{ lg.frozen }}</span></span>
+            </div>
+            <div class="lg-node lg-warm" data-node="residual">{{ lg.residual }}<span>\(\boldsymbol r\)</span></div>
+            <div class="lg-node" data-node="sum">{{ lg.prediction }}<span>\(\hat{\boldsymbol x}\)</span></div>
             <div class="lg-node lg-supervision" data-node="globalQuery">{{ lg.query }}</div>
             <div class="lg-node lg-supervision" data-node="globalLoss">{{ lg.loss }}</div>
+            <div class="lg-inference"><span>{{ lg.keep_data }}</span><span>{{ lg.keep_estimate }}</span></div>
             <div class="lg-node" data-node="restore"><div class="lg-map"><canvas data-map="prediction"></canvas><canvas data-map="output"></canvas><span class="lg-pin"></span></div>{{ lg.restore }}</div>
           </div>
           <div class="lg-math lg-equation">

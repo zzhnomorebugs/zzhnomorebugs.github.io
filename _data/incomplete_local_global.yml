@@ -14,7 +14,7 @@ zh-CN:
         - '看小图里的橙圈。九个窗口中，只有四个能为 \(i\) 提供预测。'
     - name: 共享预测
       cues:
-        - '训练时从含查询点的窗口中抽一个。模型看不到查询真值，只用它计算损失。'
+        - '训练时抽取含查询点的窗口。模型预测整块场，只在留出的实测位置计算损失。'
         - '训练完成后冻结局部模型，九个窗口共用同一套参数。'
         - '同一个点，四种邻域。这里用片内观测的距离加权平均示意局部预测。'
     - name: 重叠平均
@@ -44,6 +44,9 @@ zh-CN:
   train: 训练
   frozen: 已冻结
   patch_output: 片内预测
+  covering: 覆盖目标点的窗口
+  keep_data: 已观测处 → 写回实测值
+  keep_estimate: 缺失处 → 保留预测值
   query: 查询真值
   loss: 查询损失
   forecasts: 各窗口对 \(i\) 的预测
@@ -87,7 +90,7 @@ en:
         - 'Look for the orange ring. Only four of the nine windows can predict \(i\).'
     - name: Predictor
       cues:
-        - 'Train on one window sampled from those with queries. Query values enter only the loss.'
+        - 'Sample a window with queries. Predict the entire patch and score only the held-out measurements.'
         - 'Freeze the trained local model. All nine windows now use the same weights.'
         - 'Four neighborhoods give four estimates at the same point. Here a distance-weighted mean illustrates the local predictor.'
     - name: Average
@@ -117,6 +120,9 @@ en:
   train: Train
   frozen: Frozen
   patch_output: Patch estimate
+  covering: Windows covering the target
+  keep_data: Observed → restore data
+  keep_estimate: Missing → keep prediction
   query: Query values
   loss: Query loss
   forecasts: Window estimates at \(i\)
