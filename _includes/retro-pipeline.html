@@ -1,93 +1,173 @@
 {% assign rt_zh = false %}{% if page.lang == 'zh-CN' %}{% assign rt_zh = true %}{% endif %}
-<figure class="retro-train" id="retro-pipeline-animation" data-project-animation data-retro-training data-language="{% if rt_zh %}zh{% else %}en{% endif %}" aria-labelledby="rt-title">
-<header class="rt-header"><h3 id="rt-title">{% if rt_zh %}一次训练，怎样构造模型的输入？{% else %}How is one training example constructed?{% endif %}</h3><p>{% if rt_zh %}从同一产物的不同路线，到离散抽样、模型预测与反应物恢复。{% else %}From alternative routes for one product to discrete sampling, model predictions and reactant recovery.{% endif %}</p></header>
-<div class="rt-screen">
-<section class="rt-scene is-active" data-rt-scene="0" aria-labelledby="rt-title-0">
-  <div class="rt-stage-top"><span class="rt-count">01 / 05</span><h4 id="rt-title-0">{% if rt_zh %}同一个产物，可以对应不同的训练样本{% else %}One product can have different training examples{% endif %}</h4></div>
-  <div class="rt-code">\((G_P,G_R^{(k)})\sim\mathcal D\)</div>
-
-  <div class="rt-visual rt-dataset-map">
-    <svg class="rt-dataset-links" data-rt-route-links aria-hidden="true"><defs><marker id="rt-route-arrow-0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#397c69"/></marker><marker id="rt-route-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#ae7e1b"/></marker><marker id="rt-route-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#c26a42"/></marker></defs><path class="rt-route-link" data-rt-route-link="0" style="--rt-route:#397c69" marker-end="url(#rt-route-arrow-0)"/><path class="rt-route-link is-selected" data-rt-route-link="1" style="--rt-route:#ae7e1b" marker-end="url(#rt-route-arrow-1)"/><path class="rt-route-link" data-rt-route-link="2" style="--rt-route:#c26a42" marker-end="url(#rt-route-arrow-2)"/></svg>
-    <div class="rt-dataset-product"><span class="rt-graph-label">{% if rt_zh %}共同的产物{% else %}Shared product{% endif %} \(G_P\)</span>{% include retro-training-product.html %}</div>
-    <div class="rt-sample-list"><button type="button" class="rt-sample-row" data-rt-sample="0" data-rt-route-target="A" aria-pressed="false" style="--rt-route:#397c69">
-      <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} α">α</span>
-      <span class="rt-sample-chemical">{% include retro-training-reactants-0.html %}</span>
-      <span class="rt-sample-meta"><strong>{% if rt_zh %}芳环甲酰化{% else %}Arene formylation{% endif %}</strong><span>{% if rt_zh %}示例 RC 起点{% else %}Example RC root{% endif %} <b>α</b></span><span class="rt-sample-order">1 → 2 → 3 → 4 → …</span></span>
-    </button><button type="button" class="rt-sample-row is-selected" data-rt-sample="1" data-rt-route-target="B" aria-pressed="true" style="--rt-route:#ae7e1b">
-      <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} β">β</span>
-      <span class="rt-sample-chemical">{% include retro-training-reactants-1.html %}</span>
-      <span class="rt-sample-meta"><strong>{% if rt_zh %}芳基溴路线{% else %}Aryl bromide route{% endif %}</strong><span>{% if rt_zh %}示例 RC 起点{% else %}Example RC root{% endif %} <b>β</b></span><span class="rt-sample-order">2 → 1 → 4 → 5 → …</span></span>
-    </button><button type="button" class="rt-sample-row" data-rt-sample="2" data-rt-route-target="C" aria-pressed="false" style="--rt-route:#c26a42">
-      <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} γ">γ</span>
-      <span class="rt-sample-chemical">{% include retro-training-reactants-2.html %}</span>
-      <span class="rt-sample-meta"><strong>{% if rt_zh %}苄醇氧化{% else %}Benzyl alcohol oxidation{% endif %}</strong><span>{% if rt_zh %}示例 RC 起点{% else %}Example RC root{% endif %} <b>γ</b></span><span class="rt-sample-order">3 → 2 → 1 → 4 → …</span></span>
-    </button></div>
-  </div>
-  <p class="rt-sentence">{% if rt_zh %}沿 α / β / γ 的箭头查看对应反应物。不同路线带来不同的反应位点与原子排序；点击一条路线，或播放动画随机抽取。{% else %}Follow the α / β / γ arrows to the corresponding reactants. Routes define different reaction sites and atom orders; select a route, or play to draw one.{% endif %}</p>
-</section>
-<section class="rt-scene" data-rt-scene="1" aria-labelledby="rt-title-1">
-  <div class="rt-stage-top"><span class="rt-count">02 / 05</span><h4 id="rt-title-1">{% if rt_zh %}从这条反应的 RC 排列中，再抽一种{% else %}Draw a rooted order for the selected reaction{% endif %}</h4></div>
-  <div class="rt-code">\(\Pi_k=\{\pi_r:r\in\mathcal S_{\mathrm{RC}}^{(k)}\},\quad \pi\sim\mathrm{Uniform}(\Pi_k)\)</div>
-
-  <p class="rt-context-note">{% if rt_zh %}当前样本{% else %}Current example{% endif %} <strong data-rt-case-name>{% if rt_zh %}芳基溴路线{% else %}Aryl bromide route{% endif %}</strong></p>
-  <div class="rt-visual rt-permutation-layout"><div class="rt-graph-wrap">{% include retro-training-product.html %}</div>
-    <div class="rt-permutations"><button type="button" class="rt-order-choice" data-rt-root-option="0" aria-pressed="false"><strong data-rt-root-label>α</strong><span class="rt-token-row"><span class="rt-token rt-root-token">1</span><span class="rt-token">2</span><span class="rt-token">3</span><span class="rt-token">4</span><span class="rt-token">5</span><span class="rt-token">6</span><span class="rt-token">9</span><span class="rt-token">7</span><span class="rt-token">10</span><span class="rt-token">11</span><span class="rt-token">12</span><span class="rt-token">8</span></span></button><button type="button" class="rt-order-choice is-selected" data-rt-root-option="1" aria-pressed="true"><strong data-rt-root-label>β</strong><span class="rt-token-row"><span class="rt-token rt-root-token">2</span><span class="rt-token">1</span><span class="rt-token">4</span><span class="rt-token">5</span><span class="rt-token">6</span><span class="rt-token">9</span><span class="rt-token">7</span><span class="rt-token">10</span><span class="rt-token">11</span><span class="rt-token">12</span><span class="rt-token">8</span><span class="rt-token">3</span></span></button><p class="rt-selection">{% if rt_zh %}本次起点{% else %}Selected root{% endif %} <strong data-rt-selected-root>β</strong></p></div>
-  </div>
-  <p class="rt-sentence">{% if rt_zh %}不同反应物可以给同一产物带来不同的 RC。每个 RC 起点确定一种 rooted 排列；数字表示固定的 atom-map 编号。{% else %}Different reactants can assign different RCs to the same product. Each RC root determines a rooted order; numbers denote fixed atom-map identities.{% endif %}</p>
-</section>
-<section class="rt-scene" data-rt-scene="2" aria-labelledby="rt-title-2">
-  <div class="rt-stage-top"><span class="rt-count">03 / 05</span><h4 id="rt-title-2">{% if rt_zh %}用同一个排列，对齐两端的图{% else %}Align both graphs with the same order{% endif %}</h4></div>
-  <div class="rt-code">\((G_0,G_1)=\operatorname{AlignAndOrder}(G_P,G_R^{(k)};\pi)\)</div>
-
-  <p class="rt-map-legend">{% if rt_zh %}C:1 = 碳原子、atom-map 编号 1；编号跟随原子移动，∅ 表示预留位置。{% else %}C:1 = carbon with atom-map identity 1. Identity numbers move with atoms; ∅ denotes a reserved slot.{% endif %}</p>
-  <div class="rt-original-order"><strong>{% if rt_zh %}原始顺序{% else %}Original order{% endif %}</strong><span>1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12</span></div>
-  <div class="rt-visual rt-ordering"><div class="rt-ordering-canvas"><div class="rt-order-label">{% if rt_zh %}序列位置{% else %}Sequence position{% endif %}</div><div class="rt-slot-ruler"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span></div><div class="rt-order-label">{% if rt_zh %}产物{% else %}Product{% endif %} \(G_0\)</div><div class="rt-aligned-row" data-rt-aligned="source"><div class="rt-aligned-token is-root" data-rt-token="B" style="--rt-slot:0"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:2</sub></span></div><div class="rt-aligned-token" data-rt-token="A" style="--rt-slot:1"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:1</sub></span></div><div class="rt-aligned-token" data-rt-token="D" style="--rt-slot:2"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:4</sub></span></div><div class="rt-aligned-token" data-rt-token="E" style="--rt-slot:3"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:5</sub></span></div><div class="rt-aligned-token" data-rt-token="F" style="--rt-slot:4"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:6</sub></span></div><div class="rt-aligned-token" data-rt-token="I" style="--rt-slot:5"><span class="rt-token-element"><span data-rt-element>F</span><sub class="rt-atom-map">:9</sub></span></div><div class="rt-aligned-token" data-rt-token="G" style="--rt-slot:6"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:7</sub></span></div><div class="rt-aligned-token" data-rt-token="J" style="--rt-slot:7"><span class="rt-token-element"><span data-rt-element>N</span><sub class="rt-atom-map">:10</sub></span></div><div class="rt-aligned-token" data-rt-token="K" style="--rt-slot:8"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:11</sub></span></div><div class="rt-aligned-token" data-rt-token="L" style="--rt-slot:9"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:12</sub></span></div><div class="rt-aligned-token" data-rt-token="H" style="--rt-slot:10"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:8</sub></span></div><div class="rt-aligned-token" data-rt-token="C" style="--rt-slot:11"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:3</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="M" style="--rt-slot:12"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:13</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="N" style="--rt-slot:13"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:14</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="O" style="--rt-slot:14"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:15</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="P" style="--rt-slot:15"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:16</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="Q" style="--rt-slot:16"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:17</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="R" style="--rt-slot:17"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:18</sub></span></div></div>
-    <div class="rt-alignment-note">{% if rt_zh %}同一列 = 同一个原子身份{% else %}Same column = same atom identity{% endif %}</div><div class="rt-order-label">{% if rt_zh %}反应物{% else %}Reactants{% endif %} \(G_1\)</div><div class="rt-aligned-row" data-rt-aligned="target"><div class="rt-aligned-token is-root" data-rt-token="B" style="--rt-slot:0"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:2</sub></span></div><div class="rt-aligned-token" data-rt-token="A" style="--rt-slot:1"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:1</sub></span></div><div class="rt-aligned-token" data-rt-token="D" style="--rt-slot:2"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:4</sub></span></div><div class="rt-aligned-token" data-rt-token="E" style="--rt-slot:3"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:5</sub></span></div><div class="rt-aligned-token" data-rt-token="F" style="--rt-slot:4"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:6</sub></span></div><div class="rt-aligned-token" data-rt-token="I" style="--rt-slot:5"><span class="rt-token-element"><span data-rt-element>F</span><sub class="rt-atom-map">:9</sub></span></div><div class="rt-aligned-token" data-rt-token="G" style="--rt-slot:6"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:7</sub></span></div><div class="rt-aligned-token" data-rt-token="J" style="--rt-slot:7"><span class="rt-token-element"><span data-rt-element>N</span><sub class="rt-atom-map">:10</sub></span></div><div class="rt-aligned-token" data-rt-token="K" style="--rt-slot:8"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:11</sub></span></div><div class="rt-aligned-token" data-rt-token="L" style="--rt-slot:9"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:12</sub></span></div><div class="rt-aligned-token" data-rt-token="H" style="--rt-slot:10"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:8</sub></span></div><div class="rt-aligned-token" data-rt-token="C" style="--rt-slot:11"><span class="rt-token-element"><span data-rt-element>O</span><sub class="rt-atom-map">:3</sub></span></div><div class="rt-aligned-token is-extra" data-rt-token="M" style="--rt-slot:12"><span class="rt-token-element"><span data-rt-element>Br</span><sub class="rt-atom-map">:13</sub></span></div><div class="rt-aligned-token is-extra" data-rt-token="N" style="--rt-slot:13"><span class="rt-token-element"><span data-rt-element>N</span><sub class="rt-atom-map">:14</sub></span></div><div class="rt-aligned-token is-extra" data-rt-token="O" style="--rt-slot:14"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:15</sub></span></div><div class="rt-aligned-token is-extra" data-rt-token="P" style="--rt-slot:15"><span class="rt-token-element"><span data-rt-element>C</span><sub class="rt-atom-map">:16</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="Q" style="--rt-slot:16"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:17</sub></span></div><div class="rt-aligned-token is-extra is-dummy" data-rt-token="R" style="--rt-slot:17"><span class="rt-token-element"><span data-rt-element>∅</span><sub class="rt-atom-map">:18</sub></span></div></div>
-    <div class="rt-order-regions"><span>Head</span><span>Body</span><span>Tail / Dummy</span></div>
-  </div></div>
-<div class="rt-order-status"><strong data-rt-order-state>{% if rt_zh %}重排后{% else %}After reordering{% endif %}</strong><span data-rt-order-readout>2 → 1 → 4 → 5 → 6 → 9 → 7 → 10 → 11 → 12 → 8 → 3</span></div>
-  <p class="rt-sentence">{% if rt_zh %}同一列始终对齐同一个原子；C:1 仍是 C:1，但它在序列里的位置已经改变。两端同步重排，末尾留给额外原子。{% else %}Each column still aligns the same atom: C:1 remains C:1, but its sequence position changes. Both endpoints reorder together, with tail slots for extra atoms.{% endif %}</p>
-</section>
-<section class="rt-scene" data-rt-scene="3" aria-labelledby="rt-title-3">
-  <div class="rt-stage-top"><span class="rt-count">04 / 05</span><h4 id="rt-title-3">{% if rt_zh %}所有节点，同时插值到 t = 0.45{% else %}Interpolate all nodes to t = 0.45{% endif %}</h4></div>
-  <div class="rt-code"><span>\(t\sim\mathcal U(0,1)\) · {% if rt_zh %}本次演示 0.45{% else %}0.45 in this walkthrough{% endif %}</span><span>\(p_t^{(v)}=(1-t)\,\mathrm{onehot}(z_0^{(v)})+t\,\mathrm{onehot}(z_1^{(v)})\)</span></div>
-
-  <p class="rt-context-note rt-shared-context">{% if rt_zh %}换用图 4 的分子示例：N-Boc-乙酰吲哚 → 乙酰吲哚 + Boc₂O。{% else %}Switch to the Figure 4 molecule: N-Boc-acetylindole → acetylindole + Boc₂O.{% endif %}</p>
-  <div class="rt-field-time">{% if rt_zh %}所有位置共用时间{% else %}All positions share time{% endif %} \(t=\)<output data-rt-live-time>0.45</output></div>
-  <div class="rt-visual rt-field-layout">{% include retro-training-field.html %}</div><div class="rt-field-key"><span><i class="rt-key-dot" style="color:var(--rt-cat-c)"></i>C</span><span><i class="rt-key-dot" style="color:var(--rt-cat-n)"></i>N</span><span><i class="rt-key-dot" style="color:var(--rt-cat-o)"></i>O</span><span><i class="rt-key-dot" style="color:var(--rt-cat-dummy)"></i>∅ / Dummy</span><span>{% if rt_zh %}环的占比 = 类别概率{% else %}Ring fraction = category probability{% endif %}</span></div>
-  <p class="rt-sentence">{% if rt_zh %}19 个共有原子保持 one-hot；8 个新增位置同时在 ∅ 与 C/O 之间分配概率，2 个位置保持 ∅。青色连接标出两端不同的边。{% else %}Nineteen shared atoms stay one-hot; eight new positions simultaneously mix ∅ with C/O, while two stay ∅. Teal connections mark edges that differ between endpoints.{% endif %}</p>
-</section>
-<section class="rt-scene" data-rt-scene="4" aria-labelledby="rt-title-4">
-  <div class="rt-stage-top"><span class="rt-count">05 / 05</span><h4 id="rt-title-4">{% if rt_zh %}采样、预测，再逐渐恢复反应物{% else %}Sample, predict, then recover reactants{% endif %}</h4></div>
-  <div class="rt-code"><span>\(z_t^{(v)}\sim\operatorname{Categorical}(p_t^{(v)})\)</span><span>\(\hat p_{1\mid t}=\mathrm{RetroDiT}_{\theta}(G_t,t)\)</span></div>
-
-  <p class="rt-context-note rt-shared-context">{% if rt_zh %}换用图 4 的分子示例：N-Boc-乙酰吲哚 → 乙酰吲哚 + Boc₂O。{% else %}Switch to the Figure 4 molecule: N-Boc-acetylindole → acetylindole + Boc₂O.{% endif %}</p>
-  <div class="rt-field-time">{% if rt_zh %}所有位置共用时间{% else %}All positions share time{% endif %} \(t=\)<output data-rt-time-value>0.45</output><span class="rt-draw-phase" data-rt-draw-phase>{% if rt_zh %}独立抽样 → 所有 token 同时落定{% else %}Independent draws → all tokens settle together{% endif %}</span></div>
-  <div class="rt-visual rt-field-layout"><div class="rt-sample-canvas">{% include retro-training-sampled.html %}
-  <div class="rt-inline-prediction" data-rt-predictions>
-    <div class="rt-prediction-heading"><span>\(G_t,t\)</span><span aria-hidden="true">→</span><strong data-rt-model>RetroDiT</strong><span aria-hidden="true">→</span><span>\(\hat p_{1\mid t}\)</span></div>
-    <div class="rt-prediction-examples">
-      <div class="rt-prediction-example"><span class="rt-prediction-node">{% if rt_zh %}节点{% else %}Node{% endif %} 20</span><span class="rt-prediction-values">O 0.7 · ∅ 0.2 · …</span></div>
-      <div class="rt-prediction-example"><span class="rt-prediction-node">{% if rt_zh %}节点{% else %}Node{% endif %} 21</span><span class="rt-prediction-values">C 0.8 · O 0.1 · …</span></div>
-      <div class="rt-prediction-example"><span class="rt-prediction-node">{% if rt_zh %}节点{% else %}Node{% endif %} 28</span><span class="rt-prediction-values">∅ 0.9 · C 0.1</span></div>
+{% assign rt_parts = 'a,b' | split: ',' %}
+<figure class="retro-train" id="retro-pipeline-animation" data-project-animation aria-label="{% if rt_zh %}RETRO 排序与图生成{% else %}RETRO ordering and graph generation{% endif %}">
+{% for part in rt_parts %}
+  {% if part == 'a' %}
+    {% assign rt_anchor = 'retro-order-animation' %}
+    {% if rt_zh %}{% assign rt_steps = '选反应,选起点,两端对齐' %}{% else %}{% assign rt_steps = 'Reaction,Root,Alignment' %}{% endif %}
+  {% else %}
+    {% assign rt_anchor = 'retro-flow-animation' %}
+    {% if rt_zh %}{% assign rt_steps = '两端图,插值,抽样,训练,推理' %}{% else %}{% assign rt_steps = 'Ends,Mix,Draw,Train,Infer' %}{% endif %}
+  {% endif %}
+  {% assign rt_steps = rt_steps | split: ',' %}
+  <section class="rt-player" id="{{ rt_anchor }}" data-retro-training="{{ part }}" data-project-animation data-language="{% if rt_zh %}zh{% else %}en{% endif %}" aria-labelledby="rt-title-{{ part }}">
+    <header>
+      {% if part == 'a' %}
+      <h3 id="rt-title-a"><span>A</span>{% if rt_zh %}反应位点如何写入原子顺序？{% else %}How does atom order encode the reaction site?{% endif %}</h3>
+      <p>{% if rt_zh %}固定产物，比较三条反应路线。每条路线都给出可作起点的中心原子。{% else %}One product, three routes. Each reaction center gives a choice of roots.{% endif %} <a href="#retro-flow-animation">{% if rt_zh %}跳到 B 段{% else %}Skip to B{% endif %} →</a></p>
+      {% else %}
+      <h3 id="rt-title-b"><span>B</span>{% if rt_zh %}怎样从两张图构造训练输入？{% else %}How do two graphs give us a training input?{% endif %}</h3>
+      <p>{% if rt_zh %}这里固定使用图 4 的 29 个位置。A 段的选择不影响这个例子。{% else %}This example uses the 29 aligned positions from Figure 4, independent of the choices in A.{% endif %} <a href="#retro-order-animation">{% if rt_zh %}回看 A 段{% else %}Back to A{% endif %} ↑</a></p>
+      {% endif %}
+    </header>
+    <nav class="rt-steps" aria-label="{% if rt_zh %}分幕跳转{% else %}Scenes{% endif %} {{ part }}">
+      {% for step in rt_steps %}
+      <button type="button" data-rt-step="{{ forloop.index0 }}" disabled><span aria-hidden="true">0{{ forloop.index }}</span>{{ step }}</button>
+      {% endfor %}
+    </nav>
+    <div class="rt-screen">
+    {% if part == 'a' %}
+      <div class="rt-scene is-active" data-rt-scene="0">
+        <p class="rt-cue"><strong data-rt-case-name></strong> {% if rt_zh %}箭头从示例起点指向反应物。高亮的两个原子都可以作为起点。{% else %}Each arrow leads from one possible root to the reactants. Either highlighted atom can serve as the root.{% endif %}</p>
+        <div class="rt-visual rt-dataset-map">
+          <svg class="rt-dataset-links" data-rt-route-links aria-hidden="true"><defs><marker id="rt-route-arrow-0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#397c69"/></marker><marker id="rt-route-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#ae7e1b"/></marker><marker id="rt-route-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="#c26a42"/></marker></defs><path class="rt-route-link" data-rt-route-link="0" style="--rt-route:#397c69" marker-end="url(#rt-route-arrow-0)"/><path class="rt-route-link is-selected" data-rt-route-link="1" style="--rt-route:#ae7e1b" marker-end="url(#rt-route-arrow-1)"/><path class="rt-route-link" data-rt-route-link="2" style="--rt-route:#c26a42" marker-end="url(#rt-route-arrow-2)"/></svg>
+          <div class="rt-dataset-product"><span class="rt-graph-label">{% if rt_zh %}共同的产物{% else %}Shared product{% endif %} \(G_P\)</span>{% include retro-training-product.html %}</div>
+          <div class="rt-sample-list"><button type="button" class="rt-sample-row" data-rt-sample="0" data-rt-route-target="A" aria-pressed="false" style="--rt-route:#397c69">
+            <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} α">α</span>
+            <span class="rt-sample-chemical">{% include retro-training-reactants-0.html %}</span>
+            <span class="rt-sample-meta"><strong>{% if rt_zh %}芳环甲酰化{% else %}Arene formylation{% endif %}</strong><span>{% if rt_zh %}中心{% else %}Sites{% endif %} <b>α · β</b></span></span>
+          </button><button type="button" class="rt-sample-row is-selected" data-rt-sample="1" data-rt-route-target="B" aria-pressed="true" style="--rt-route:#ae7e1b">
+            <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} β">β</span>
+            <span class="rt-sample-chemical">{% include retro-training-reactants-1.html %}</span>
+            <span class="rt-sample-meta"><strong>{% if rt_zh %}芳基溴路线{% else %}Aryl bromide route{% endif %}</strong><span>{% if rt_zh %}中心{% else %}Sites{% endif %} <b>α · β</b></span></span>
+          </button><button type="button" class="rt-sample-row" data-rt-sample="2" data-rt-route-target="C" aria-pressed="false" style="--rt-route:#c26a42">
+            <span class="rt-route-anchor" aria-label="{% if rt_zh %}位点{% else %}Site{% endif %} γ">γ</span>
+            <span class="rt-sample-chemical">{% include retro-training-reactants-2.html %}</span>
+            <span class="rt-sample-meta"><strong>{% if rt_zh %}苄醇氧化{% else %}Benzyl alcohol oxidation{% endif %}</strong><span>{% if rt_zh %}中心{% else %}Sites{% endif %} <b>β · γ</b></span></span>
+          </button></div>
+        </div>
+      </div>
+      <div class="rt-scene" data-rt-scene="1">
+        <p class="rt-cue"><strong data-rt-case-name></strong> {% if rt_zh %}选一个中心原子排在首位。RDKit 从它出发，用 rooted SMILES 确定顺序，RetroDiT 生成的是图。{% else %}Choose a center atom for the first position. Rooted SMILES sets the order. RetroDiT generates a graph.{% endif %}</p>
+        <div class="rt-roots">
+          <div class="rt-origin">
+            {% include retro-training-product.html %}
+            <div class="rt-legend"><b>α · C:1</b><b>β · C:2</b><b>γ · O:3</b></div>
+          </div>
+          <div class="rt-options">
+            <div class="rt-axis"><span aria-label="{% if rt_zh %}位置{% else %}Position{% endif %}">#</span><div data-rt-positions></div></div>
+            <button type="button" data-rt-root-option="0"></button>
+            <button type="button" data-rt-root-option="1"></button>
+            <p>{% if rt_zh %}上方是排列位置。色块里的原子映射编号跟着原子移动。{% else %}Positions run across the top. Each tile keeps its atom map ID.{% endif %}</p>
+          </div>
+        </div>
+        <p class="rt-lesson">{% if rt_zh %}起点{% else %}Root{% endif %} <b data-rt-root-name></b> <span aria-hidden="true">→</span> {% if rt_zh %}第 1 位{% else %}position 1{% endif %}<span class="rt-divider"></span>{% if rt_zh %}相邻原子 β 和 γ 排在{% else %}Neighbors β and γ occupy positions{% endif %} <b data-rt-neighbors></b></p>
+      </div>
+      <div class="rt-scene" data-rt-scene="2">
+        <p class="rt-cue"><strong data-rt-order-state></strong> {% if rt_zh %}键随原子一起重排，分子结构保持不变。列号表示位置，格内数字表示原子身份。{% else %}Bonds follow the atoms. Columns mark positions, tiles keep their atom IDs. Both graphs retain their structure.{% endif %}</p>
+        <div class="rt-pair">
+          <div><span>{% if rt_zh %}产物{% else %}Product{% endif %} \(G_0\)</span>{% include retro-training-product.html %}</div>
+          <div><span>{% if rt_zh %}反应物{% else %}Reactants{% endif %} \(G_1\)</span><div data-rt-reactants></div></div>
+        </div>
+        <div class="rt-alignment" data-rt-alignment>
+          <div class="rt-axis-label" aria-label="{% if rt_zh %}位置{% else %}Position{% endif %}">#</div>
+          <div class="rt-from">\(G_0\)</div>
+          <div class="rt-to">\(G_1\)</div>
+          <div class="rt-tail-from">\(G_0\)</div>
+          <div class="rt-tail-to">\(G_1\)</div>
+          <svg role="img" aria-label="{% if rt_zh %}上下两排为产物和反应物，共有原子在同一列。末尾六个位置留给新增原子。{% else %}Product above reactants. Shared atoms align in each column. Six extra positions hold new atoms.{% endif %}"></svg>
+        </div>
+        <p class="rt-lesson"><span data-rt-bond></span><span class="rt-divider"></span>{% if rt_zh %}预留 6 位，已填入{% else %}Reserved slots filled{% endif %} <b data-rt-filled></b>{% if rt_zh == false %} / 6{% endif %}</p>
+      </div>
+    {% else %}
+      <div class="rt-scene is-active" data-rt-scene="0">
+        <p class="rt-cue"><strong>{% if rt_zh %}对齐端点{% else %}Aligned endpoints{% endif %}</strong> {% if rt_zh %}19 个位置的元素不变，8 个空位变成原子，另有 2 个位置始终为空。{% else %}Nineteen positions keep the same element. Eight empty slots gain atoms and two remain empty.{% endif %}</p>
+        <div class="rt-ends">
+          <div><b>{% if rt_zh %}产物{% else %}Product{% endif %} \(G_0\) · {% if rt_zh %}N-Boc-乙酰吲哚{% else %}N-Boc-acetylindole{% endif %}</b>
+            {% include retro-training-field.html %}
+            <span>{% if rt_zh %}21 号为空位，20–21 无键。{% else %}Slot 21 is empty. No bond joins 20 and 21.{% endif %}</span>
+          </div>
+          <div><b>{% if rt_zh %}反应物{% else %}Reactants{% endif %} \(G_1\) · {% if rt_zh %}乙酰吲哚{% else %}Acetylindole{% endif %} + \(\mathrm{Boc}_2\mathrm{O}\)</b>
+            <div data-rt-end></div>
+            <span>{% if rt_zh %}21 号是碳，20–21 是单键。{% else %}Slot 21 holds carbon. A single bond joins 20 and 21.{% endif %}</span>
+          </div>
+        </div>
+        <p class="rt-lesson">{% if rt_zh %}跟踪两个变化{% else %}Follow two changes at the same site{% endif %} <b>21 · ∅ → C</b><span class="rt-divider"></span><b>20–21 · {% if rt_zh %}无键 → 单键{% else %}no bond → single bond{% endif %}</b></p>
+      </div>
+      <div class="rt-scene rt-work">
+        <div class="rt-stack">
+          <p class="rt-cue" data-rt-scene="1"><strong>{% if rt_zh %}插值分布{% else %}Interpolation{% endif %}</strong> {% if rt_zh %}全图共用一个时间。两端类别相同的位置，概率始终为 100%。{% else %}Every node and edge shares one time. Matching endpoint categories retain 100% probability.{% endif %}</p>
+          <p class="rt-cue" data-rt-scene="2"><strong>{% if rt_zh %}一次抽样{% else %}One draw{% endif %}</strong> {% if rt_zh %}所有节点和边同时独立抽样。每个位置只取一个类别，合起来得到{% else %}Draw all nodes and edges independently in parallel. Each ring resolves into one category, giving{% endif %} \(G_t\){% if rt_zh %}。{% else %}.{% endif %}</p>
+          <p class="rt-cue" data-rt-scene="3"><strong>{% if rt_zh %}训练{% else %}Training{% endif %}</strong> {% if rt_zh %}RetroDiT 从抽到的图和时间预测终点，再用真实反应物计算交叉熵。{% else %}RetroDiT reads the sampled graph and time. Cross-entropy compares its prediction with the known reactants.{% endif %}</p>
+          <p class="rt-cue" data-rt-scene="4"><strong>{% if rt_zh %}推理{% else %}Inference{% endif %}</strong> {% if rt_zh %}从产物图出发，用预测分布更新节点和边，再送回模型。下图用已知终点示意。{% else %}From the product, update the graph using predictions and repeat. This illustration uses a known endpoint.{% endif %}</p>
+        </div>
+        <div class="rt-focus">
+          <div class="rt-sample-canvas">{% include retro-training-sampled.html %}</div>
+          <div class="rt-lens">
+            <div class="rt-clock"><strong data-rt-mode></strong><span>\(t=\)<span data-rt-live-time>0.00</span></span></div>
+            <div class="rt-detail" data-rt-focus="node">
+              <span>{% if rt_zh %}节点{% else %}Node{% endif %} 21</span><strong data-rt-value></strong>
+              <div class="rt-meter"><i></i></div>
+              <span data-rt-left></span><span data-rt-right></span>
+            </div>
+            <div class="rt-detail" data-rt-focus="edge">
+              <span>{% if rt_zh %}边{% else %}Bond{% endif %} 20–21</span><strong data-rt-value></strong>
+              <div class="rt-meter"><i></i></div>
+              <span data-rt-left></span><span data-rt-right></span>
+            </div>
+          </div>
+        </div>
+        <div class="rt-stack rt-bottom">
+          <div class="rt-math">
+            <div class="rt-equation">
+              <span>\(p_t=\)</span><span data-rt-weight="0">\((1-t)\delta_{z_0}\)</span><span data-rt-weight="1">\(+\,t\delta_{z_1}\)</span>
+              <span data-rt-draw>\(z_t\sim p_t\)</span>
+            </div>
+            <label class="rt-time">{% if rt_zh %}共享时间{% else %}Shared time{% endif %} \(t\) <span>0</span><input type="range" min="0" max="1" step="0.01" value="0.45" data-rt-time><span>1</span></label>
+          </div>
+          <div class="rt-network">
+            <div class="rt-chain">
+              <div class="rt-box" data-rt-input><span>{% if rt_zh %}当前图与时间{% else %}Graph &amp; time{% endif %}</span>\(G_t,\,t\)</div>
+              <i class="rt-arrow"></i>
+              <strong data-rt-model>RetroDiT</strong>
+              <i class="rt-arrow"></i>
+              <div class="rt-box" data-rt-predictions><span>{% if rt_zh %}终点分布{% else %}Endpoint{% endif %}</span>\(p^\theta_{1\mid t}\)</div>
+            </div>
+            <div class="rt-stack">
+              <div class="rt-loss">
+                <span>{% if rt_zh %}真实反应物{% else %}Reactants{% endif %} \(G_1\)</span>
+                <i class="rt-arrow"></i>
+                <b>{% if rt_zh %}交叉熵{% else %}Cross-entropy{% endif %}</b>
+                <i class="rt-arrow rt-back"></i>
+                <span>{% if rt_zh %}预测{% else %}Prediction{% endif %} \(p^\theta_{1\mid t}\)</span>
+              </div>
+              <div class="rt-loop">
+                <span>↑ \(G_{t+\Delta t}\)</span>
+                <i class="rt-arrow rt-back"></i>
+                <b>{% if rt_zh %}按转移概率更新{% else %}Transition step{% endif %}</b>
+                <i class="rt-arrow rt-back"></i>
+                <span>{% if rt_zh %}预测{% else %}Prediction{% endif %} ↓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
     </div>
-  </div></div></div><div class="rt-field-key"><span><i class="rt-key-dot" style="color:var(--rt-cat-c)"></i>C</span><span><i class="rt-key-dot" style="color:var(--rt-cat-n)"></i>N</span><span><i class="rt-key-dot" style="color:var(--rt-cat-o)"></i>O</span><span><i class="rt-key-dot" style="color:var(--rt-cat-dummy)"></i>∅ / Dummy</span><span data-rt-sample-key>{% if rt_zh %}采样后只保留离散 token{% else %}Only discrete tokens remain after sampling{% endif %}</span></div>
-  <p class="rt-sentence">{% if rt_zh %}模型预测节点与边的干净类别分布，用真实 token 监督。细箭头指向每个节点，随后演示 token 恢复、补键与断键，逐渐得到完整反应物。{% else %}The model predicts clean node and edge distributions, supervised by true tokens. Fine arrows reach every node; token recovery, bond formation and bond removal then illustrate the recovery of complete reactants.{% endif %}</p>
-</section>
-
-</div>
-<div class="rt-controls project-animation-controls" hidden>
-  <button class="project-animation-controls__play" type="button" data-rt-play>{% if rt_zh %}播放讲解{% else %}Play walkthrough{% endif %}</button>
-  <button type="button" data-rt-prev aria-label="{% if rt_zh %}上一幕{% else %}Previous scene{% endif %}">←</button><button type="button" data-rt-next aria-label="{% if rt_zh %}下一幕{% else %}Next scene{% endif %}">→</button>
-  <button type="button" data-rt-redraw>{% if rt_zh %}重新抽样{% else %}Draw again{% endif %}</button>
-  <div class="project-animation-controls__timeline">
-    <label class="project-animation-controls__label" for="rt-progress">{% if rt_zh %}讲解进度{% else %}Progress{% endif %}</label>
-    <input id="rt-progress" class="project-animation-controls__progress" type="range" min="0" max="1000" step="1" value="0">
-  </div>
-</div>
-<nav class="rt-steps" aria-label="{% if rt_zh %}训练讲解步骤{% else %}Training walkthrough steps{% endif %}"><button type="button" data-rt-step="0" disabled><span>1</span> {% if rt_zh %}抽样本{% else %}Data{% endif %}</button><button type="button" data-rt-step="1" disabled><span>2</span> {% if rt_zh %}抽排列{% else %}Permutation{% endif %}</button><button type="button" data-rt-step="2" disabled><span>3</span> {% if rt_zh %}对齐原子{% else %}Alignment{% endif %}</button><button type="button" data-rt-step="3" disabled><span>4</span> {% if rt_zh %}并行插值{% else %}Interpolate{% endif %}</button><button type="button" data-rt-step="4" disabled><span>5</span> {% if rt_zh %}预测与去噪{% else %}Predict & denoise{% endif %}</button></nav>
-<p class="rt-announcement" role="status" aria-live="polite" data-rt-announcement></p>
-<figcaption class="rt-footnote">{% if rt_zh %}图 1 · 训练流程教学示意。前三幕按图 2 的三类路线组织样本（甲酰化供体以 DMF 示意），不代表三条已验证的数据库记录；后两幕按图 4 的分子构造插值端点，插值概率由公式计算；右下角预测概率仅为示意；最后用已知反应物演示去噪方向，并非实际模型输出或额外的训练步骤。省略大多数氢原子；中间图允许暂时不满足化学价。{% else %}Figure 1 · Illustrative training workflow. The first three scenes organize the route types in Figure 2 (DMF illustrates the formyl donor), rather than three verified database records. The last two scenes construct interpolation endpoints for the Figure 4 molecule; interpolation probabilities follow the formula, while model-output probabilities at lower right are illustrative. The final restoration uses the known reactants to illustrate denoising, rather than actual model output or an additional training step. Most hydrogens are omitted; intermediate graphs may temporarily violate valence.{% endif %}</figcaption>
+    <div class="rt-controls project-animation-controls" hidden>
+      <button type="button" class="project-animation-controls__play" data-rt-play>{% if rt_zh %}播放{% else %}Play{% endif %}</button>
+      <button type="button" data-rt-prev aria-label="{% if rt_zh %}上一幕{% else %}Previous scene{% endif %}">←</button>
+      <button type="button" data-rt-next aria-label="{% if rt_zh %}下一幕{% else %}Next scene{% endif %}">→</button>
+      <button type="button" data-rt-redraw>{% if part == 'a' %}{% if rt_zh %}重抽路线{% else %}New route{% endif %}{% else %}{% if rt_zh %}重新抽样{% else %}Redraw{% endif %}{% endif %}</button>
+      <div class="project-animation-controls__timeline">
+        <input class="project-animation-controls__progress" type="range" id="rt-progress-{{ part }}" min="0" max="1000" step="1" value="0" aria-label="{% if rt_zh %}讲解进度{% else %}Progress{% endif %} {{ part }}">
+        <span class="project-animation-controls__time" data-rt-clock></span>
+      </div>
+    </div>
+    <p class="rt-announcement" role="status" data-rt-announcement></p>
+  </section>
+{% endfor %}
+  <figcaption class="rt-footnote">{% if rt_zh %}图 1 · A 段的三条路线为教学示例，以 DMF 示意甲酰化供体。B 段根据图 4 构造端点，插值概率由公式计算，中间图可能暂时不满足化学价。推理动画用已知终点演示更新方向，未运行模型。{% else %}Figure 1 · A shows three illustrative routes with DMF as the formyl donor. B uses endpoints reconstructed from Figure 4. The formula gives the interpolation probabilities. Intermediate graphs may violate valence. The inference illustration uses the known endpoint to show the direction of updates without running a model.{% endif %}</figcaption>
 </figure>
 <script src="{{ base_path }}/assets/js/retro-training-data.js?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ base_path }}/assets/js/retro-pipeline.js?v={{ site.time | date: '%s' }}" defer></script>
