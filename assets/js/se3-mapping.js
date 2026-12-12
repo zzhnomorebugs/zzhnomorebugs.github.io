@@ -72,6 +72,9 @@
       overview:'Follow the denoising trajectory',overviewCaption:'Three corresponding states move together from T to 0.',
       focus:'Pause at one small step',focusCaption:'The highlighted segments are the same s → t update in three spaces.',
       detail:'Zoom in: how this step is made',detailCaption:'Read distances, predict the direction, map between tangent spaces, then Shift.',
+      single:'One edge, two opposite displacements',singleCaption:'Each endpoint moves by 0.02. The edge gains 0.04 of the proposed 0.12.',
+      sum:'Add the contributions at one point',sumCaption:'Start again at the original positions. The three arrows join head to tail to give the red displacement.',
+      shift:'Shift and measure again',shiftCaption:'Apply all four displacements at once. The neighbors change the length of the tracked edge too.',
       returning:'Return to the full trajectory',returnCaption:'The local mapping is complete. Continue from the updated states.',
       resumed:'Continue denoising',resumeCaption:'The same update repeats along the remaining trajectory.',
       done:'The denoising trajectory is complete',doneCaption:'All three states have reached time 0.',
@@ -85,6 +88,9 @@
       overview:'先看整体去噪轨迹',overviewCaption:'三个空间中的对应状态，从 T 到 0 同步游走。',
       focus:'暂停在这一小步',focusCaption:'圈出的三段曲线，对应同一次 s → t 更新。',
       detail:'放大：这一小步是怎么走的',detailCaption:'读入距离、预测方向、转换切空间，再通过 Shift 更新坐标。',
+      single:'一条边，两个相反的位移',singleCaption:'两端各向外移动 0.02。提案增加 0.12，实际边长只增加 0.04。',
+      sum:'把三条边对同一个点的作用相加',sumCaption:'回到原构型。三支分色箭头首尾相接，红箭头就是合成位移。',
+      shift:'Shift 后重新量出边长',shiftCaption:'四个点同时移动。邻边也改变了目标边的长度。',
       returning:'回到整体轨迹',returnCaption:'局部映射已完成，从更新后的三个状态继续。',
       resumed:'继续整体去噪',resumeCaption:'沿着剩余轨迹，重复同样的单步更新。',
       done:'去噪轨迹完成',doneCaption:'三个空间中的状态已同步到达时间 0。',
@@ -106,9 +112,15 @@
     var autoplayStarted=false;
     // Every arrow uses the same reveal time, regardless of its screen length.
     var arrowDuration=1400,arrowPause=200,arrowSlot=arrowDuration+arrowPause;
-    var stageDurations=[1750,2*arrowSlot,2*arrowSlot,4*arrowSlot];
+    var edge=root.querySelector('[data-mapping-edge]')&&window.se3EdgeExample;
+    var drawEdge=edge&&edge.mount(root,instance);
+    var beforeShift=edge?edge.shiftStart:0,afterShift=edge?edge.duration-edge.shiftStart:0;
+    var stageDurations=[1750,2*arrowSlot,2*arrowSlot+beforeShift,4*arrowSlot+afterShift];
     var readDuration=stageDurations[0],walkStepDuration=300,resumeStepDuration=200,focusDuration=550,zoomInDuration=600,recomputeHoldDuration=1000,zoomOutDuration=1200;
-    function stageProgress(local,stage,slot){return ease((local*stageDurations[stage]-slot*arrowSlot)/arrowDuration);}
+    function stageProgress(local,stage,slot){
+      var elapsed=local*stageDurations[stage]-(stage===3?afterShift:0);
+      return ease((elapsed-slot*arrowSlot)/arrowDuration);
+    }
     var fps=60,frame=0,playhead=0,loopPauseDuration=1200;
     function frames(ms){return Math.round(ms*fps/1000);}
     function timelineBounds(){
@@ -213,7 +225,7 @@
     function build(){
       var c=scene.clientWidth<720;
       // Exactly the same radius for N and M in either responsive layout.
-      layout=c?{c:true,r:120,n:[284,305],m:[284,755],l:[38,165,97,322],width:460,height:955}
+      layout=c?{c:true,r:120,n:[284,280],m:[284,768],l:[38,165,97,322],width:460,height:955}
         :{c:false,r:145,n:[440,320],m:[865,320],l:[44,175,200,330],width:1060,height:580};
       scene.replaceChildren();refs={};
       refs.svg=el('svg',{viewBox:'0 0 '+layout.width+' '+layout.height,role:'img','aria-labelledby':id+'title '+id+'desc',class:'se3-map-svg',focusable:'false'},scene);
@@ -222,14 +234,14 @@
       Object.keys(palette).forEach(function(color){var m=el('marker',{id:id+color,markerWidth:9,markerHeight:9,refX:8,refY:4.5,orient:'auto',markerUnits:'userSpaceOnUse'},defs);el('path',{d:'M0 0L9 4.5L0 9Z',fill:palette[color]},m);});
       ['green','blue'].forEach(function(color){var g=el('radialGradient',{id:id+color+'-sphere',cx:'28%',cy:'24%',r:'82%'},defs);el('stop',{offset:'0%','stop-color':color==='green'?'#eef5df':'#e2eff8'},g);el('stop',{offset:'100%','stop-color':color==='green'?'#b7cca4':'#8dbbdb'},g);});
       refs.world=el('g',{'data-mapping-camera':''},refs.svg);
-      el('rect',{x:14,y:c?85:94,width:c?432:610,height:c?460:463,fill:'#f5f5f4',stroke:'#a7aca9','stroke-width':1.2});
+      el('rect',{x:14,y:94,width:c?432:610,height:c?451:463,fill:'#f5f5f4',stroke:'#a7aca9','stroke-width':1.2});
       label(80,c?116:125,w.coordinates,{'text-anchor':'start'});math(190,c?116:125,'L');
       refs.nSphere=sphere(layout.n,'green','N',w.representatives);refs.mSphere=sphere(layout.m,'blue','M',w.distances);
       refs.l=trail('l','ink');refs.n=trail('n','green',layout.n);refs.m=trail('m','blue',layout.m);
       refs.mPlane=tangentPlane('orange');refs.nPlane=tangentPlane('red');
       refs.input=el('g');refs.inputArrow=arrow('blue',refs.input);
       refs.inputArrow.setAttribute('data-mapping-prediction','');
-      var model=[c?230:800,c?610:112];refs.model=model;
+      var model=[c?230:800,c?620:112];refs.model=model;
       el('rect',{x:model[0]-82,y:model[1]-21,width:164,height:42,rx:3,fill:'#fff',stroke:palette.blue,'stroke-width':1.5},refs.input);
       label(model[0],model[1]+6,w.model,{'font-size':18},refs.input);
       refs.convert=el('g');refs.convertArrow=arrow('red',refs.convert);refs.convertBead=el('circle',{r:6,fill:palette.red,stroke:'#fff','stroke-width':1.4},refs.convert);
@@ -273,6 +285,11 @@
       var zoom=view==='detail'?1:view==='zoom-in'?ease(viewTime/zoomInDuration):view==='zoom-out'?1-ease(viewTime/zoomOutDuration):0;
       var localView=view==='detail'||view==='zoom-in'||view==='zoom-out';
       var detail=Math.min(3,Math.floor(phase*4)),local=phase*4-detail;
+      // Insert the local example between tangent conversion and Shift.
+      // The three-space state stays on the selected sample until we return.
+      var timeline=timelineBounds();
+      var edgePart=drawEdge?drawEdge((frame-timeline.convert)*1000/fps-2*arrowSlot):'';
+      scene.setAttribute('aria-hidden',String(!!edgePart));
       var amount=view==='overview'?walkPosition-index:view==='done'||view==='zoom-out'?1:detail===3&&view==='detail'?stageProgress(local,3,2):0;
       orientTrails(zoom);
       var lp=showTrail(refs.l,'l',amount),np=showTrail(refs.n,'n',amount),mp=showTrail(refs.m,'m',amount);
@@ -329,18 +346,19 @@
       var scale=lerp(layout.c?0.88:0.79,1,zoom);
       refs.world.setAttribute('transform','translate('+((1-scale)*layout.width/2)+' '+((1-scale)*layout.height*0.46)+') scale('+scale+')');
       // Keep the page's MathJax formula aligned with the SVG camera on resize.
+      var drawingWidth=refs.svg.clientWidth||scene.clientWidth;
       if(formula){
         formula.style.left=((1-scale)*50+scale*(layout.c?230:654)/layout.width*100)+'%';
         formula.style.top=((1-scale)*46+scale*(layout.c?533:470)/layout.height*100)+'%';
-        formula.style.fontSize=Math.max(layout.c?14:0,20*scene.clientWidth/layout.width)+'px';
+        formula.style.fontSize=Math.max(layout.c?14:0,20*drawingWidth/layout.width)+'px';
         formula.style.transform='translate(-50%, -50%) scale('+scale+')';
         formula.style.opacity=String((detail>=2?1:0)*ease(zoom));
-        formula.setAttribute('aria-hidden',String(!localView||detail<2));
+        formula.setAttribute('aria-hidden',String(!!edgePart||!localView||detail<2));
       }
       if(recomputeFormula){
         recomputeFormula.style.left=((1-scale)*50+scale*(layout.c?244:475)/layout.width*100)+'%';
-        recomputeFormula.style.top=((1-scale)*46+scale*(layout.c?70:73)/layout.height*100)+'%';
-        recomputeFormula.style.fontSize=Math.max(layout.c?17:0,23*scene.clientWidth/layout.width)+'px';
+        recomputeFormula.style.top=((1-scale)*46+scale*(layout.c?66:73)/layout.height*100)+'%';
+        recomputeFormula.style.fontSize=Math.max(layout.c?17:0,23*drawingWidth/layout.width)+'px';
         recomputeFormula.style.transform='translate(-50%, -50%) scale('+scale+')';
         recomputeFormula.style.opacity=String((detail===3&&recomputeAmount>0?0.85:0)*ease(zoom));
         recomputeFormula.setAttribute('aria-hidden',String(!localView||detail!==3||recomputeAmount<=0));
@@ -359,7 +377,7 @@
       });
       var finished=view==='done';
       var progress=finished?STEPS:index+amount;
-      var timeline=timelineBounds(),frameUnit=root.dataset.language==='en'?' frames':' 帧';
+      var frameUnit=root.dataset.language==='en'?' frames':' 帧';
       slider.max=String(timeline.total);slider.value=String(frame);
       slider.setAttribute('aria-valuetext',frame+' / '+timeline.total+frameUnit+', '+(frame/fps).toFixed(1)+' s');
       counter.textContent=frame+' / '+timeline.total+frameUnit;
@@ -367,21 +385,21 @@
       root.dataset.mappingView=view;root.dataset.mappingStage=String(detail);root.dataset.mappingSample=String(index);root.dataset.mappingPhase=phase.toFixed(4);root.dataset.mappingZoom=zoom.toFixed(4);root.dataset.mappingPosition=progress.toFixed(4);
       root.dataset.mappingFrame=String(frame);root.dataset.mappingFrames=String(timeline.total);
       root.querySelectorAll('[data-mapping-equations]').forEach(function(panel){panel.setAttribute('aria-hidden',String((panel.dataset.mappingEquations==='detail')!==localView));});
-      var announcement=view+':'+(localView?detail:'')+':'+inspected;
+      var announcement=view+':'+(localView?detail:'')+':'+inspected+':'+edgePart;
       if(announcement!==announced){
         announced=announcement;
         var key=view==='done'?'done':view==='focus'?'focus':view==='zoom-in'||view==='detail'?'detail':view==='zoom-out'?'returning':inspected?'resumed':'overview';
         var title=root.querySelector('[data-mapping-view-title]'),caption=root.querySelector('[data-mapping-view-caption]');
-        if(title)title.textContent=story[key];
-        if(caption)caption.textContent=story[{overview:'overviewCaption',focus:'focusCaption',detail:'detailCaption',returning:'returnCaption',resumed:'resumeCaption',done:'doneCaption'}[key]];
-        status.textContent=finished?w.done:view==='focus'?story.focusing:view==='zoom-in'?story.zooming:view==='detail'?w.statuses[detail]:view==='zoom-out'?story.returningStatus:inspected?story.resumedStatus:story.walking;
+        if(title)title.textContent=story[edgePart||key];
+        if(caption)caption.textContent=edgePart?story[edgePart+'Caption']:story[{overview:'overviewCaption',focus:'focusCaption',detail:'detailCaption',returning:'returnCaption',resumed:'resumeCaption',done:'doneCaption'}[key]];
+        status.textContent=edgePart?story[edgePart+'Caption']:finished?w.done:view==='focus'?story.focusing:view==='zoom-in'?story.zooming:view==='detail'?w.statuses[detail]:view==='zoom-out'?story.returningStatus:inspected?story.resumedStatus:story.walking;
         var part=view==='overview'?(inspected?'resume':'overview'):finished||view==='zoom-out'?'resume':'detail';
         root.querySelectorAll('[data-mapping-story-part]').forEach(function(node){var active=node.dataset.mappingStoryPart===part;node.classList.toggle('is-current',active);if(active)node.setAttribute('aria-current','step');else node.removeAttribute('aria-current');});
         root.querySelectorAll('[data-mapping-step]').forEach(function(node,i){var active=view==='detail'&&i===detail;node.classList.toggle('is-current',active);var button=node.querySelector('button');if(active)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
       }
     }
     function buttons(){
-      play.textContent=playing?story.pause:view==='done'?story.replay:autoplayStarted?story.resume:story.play;
+      play.textContent=playing?story.pause:view==='done'?story.replay:autoplayStarted||frame>0?story.resume:story.play;
       var inspecting=view!=='overview'&&view!=='done';
       slow.textContent=inspecting?story.inspecting:story.inspect;slow.disabled=inspecting;
       play.setAttribute('aria-pressed',String(playing));slow.removeAttribute('aria-pressed');
@@ -444,13 +462,27 @@
     slider.addEventListener('input',function(){
       var requested=Number(slider.value);playback.pause();seekFrame(requested);
     });
-    root.querySelectorAll('[data-mapping-jump]').forEach(function(button){button.disabled=false;button.addEventListener('click',function(){
+    function jump(button){
       playback.pause();
       if(view==='overview'||view==='done')inspectAt=Math.min(STEPS-1,Math.ceil(walkPosition));
-      var step=Number(button.dataset.mappingJump),offset=stageDurations.slice(0,step).reduce(function(sum,ms){return sum+frames(ms);},0)+0.98*frames(stageDurations[step]);
-      seekFrame(timelineBounds().detail+offset);
+      var b=timelineBounds();
+      if(button.dataset.edgeJump){
+        seekFrame(b.convert+frames(2*arrowSlot+edge.stops[button.dataset.edgeJump]));
+      }else{
+        // Land on a complete arrow or the measured result, never on a fade.
+        var targets=[b.predict-1,b.convert-1,b.convert+frames(2*arrowSlot)-1,b.hold];
+        seekFrame(targets[Number(button.dataset.mappingJump)]);
+      }
       scene.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-    });});
+    }
+    root.querySelectorAll('[data-mapping-jump]').forEach(function(button){
+      button.disabled=false;
+      button.addEventListener('click',function(){jump(button);});
+    });
+    root.querySelectorAll('[data-edge-jump]').forEach(function(button){
+      button.disabled=!edge;
+      button.addEventListener('click',function(){jump(button);});
+    });
     var width=scene.clientWidth;build();
     if('ResizeObserver'in window)new ResizeObserver(function(){if(Math.abs(scene.clientWidth-width)>1){width=scene.clientWidth;build();}}).observe(scene);
     root.dataset.mappingReady='true';controls.hidden=false;buttons();

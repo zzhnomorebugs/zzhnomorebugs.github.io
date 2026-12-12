@@ -18,6 +18,9 @@
 .se3-project .se3-math-check { border-left-color: var(--retro-muted); }
 .se3-project .se3-limits li + li { margin-top: 0.8rem; }
 .se3-project .retro-equation[id] { scroll-margin-top: 135px; }
+/* The clipped accessibility copy of inline edge formulas can extend past
+   the page at phone widths. Leave the visible math and MathML intact. */
+.se3-project #se3-linear p mjx-assistive-mml { max-width: 1px; }
 
 /* A companion to the paper's gray / green / blue manifold diagram. */
 .se3-project .se3-framework-group { margin-inline: 0; }
@@ -229,6 +232,135 @@
   .se3-mapping__steps button { min-height: 44px; margin-bottom: 0; }
   .se3-project .se3-mapping__status { min-height: 5.4em; }
 }
+/* A fixed-size replacement for the three-space view. Keep the observed
+   scene in layout throughout the close-up, including while seeking. */
+.se3-mapping__diagram { container-type: inline-size; }
+.se3-edge {
+  --proposal: #b85a12;
+  --update: #b72828;
+  --uv: #7355aa;
+  --uw: #087d78;
+  --uz: #956616;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 54% 46%;
+  align-items: center;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+  color: #26333b;
+  font-size: clamp(15px, 1.8cqw, 20px);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.se3-edge__drawing { text-align: center; }
+.se3-edge__label,
+.se3-edge__scale { color: #52646b; font-size: 0.85em; }
+.se3-edge__drawing svg { display: block; width: 100%; max-height: 42cqw; }
+.se3-edge__number {
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+  font-size: 23px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 6;
+}
+.se3-edge__calculation {
+  display: grid;
+  align-items: center;
+  padding: 0 4cqw;
+  border-left: 1px solid #dfe6e2;
+}
+.se3-edge [data-edge-panel] {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 0.8em;
+  min-width: 0;
+}
+.se3-edge [data-edge-panel] strong { font-size: 1.18em; }
+.se3-edge mjx-container { margin: 0 !important; }
+.se3-edge__proposal { color: var(--proposal); }
+.se3-edge span.se3-edge__proposal { margin-left: 1em; }
+.se3-edge__update { color: var(--update); line-height: 1.85; }
+.se3-edge [data-edge-reveal="split"] > div { margin-top: 0.65em; }
+.se3-edge__terms { display: grid; gap: 0.25em; }
+.se3-edge [data-edge-term="0"] { color: var(--uv); }
+.se3-edge [data-edge-term="1"] { color: var(--uw); }
+.se3-edge [data-edge-term="2"] { color: var(--uz); }
+.se3-edge [data-edge-term]::before {
+  content: "";
+  display: inline-block;
+  width: 1.25em;
+  height: 3px;
+  margin-right: 0.6em;
+  vertical-align: middle;
+  background-color: currentColor;
+}
+.se3-edge__result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+  padding-top: 0.65em;
+  border-top: 1px solid #dfe6e2;
+}
+.se3-edge__result span { white-space: nowrap; }
+.se3-edge__result b { font-size: 1.14em; font-weight: 600; }
+.se3-edge [data-edge-reveal="distance"] > div { margin-top: 0.65em; }
+.se3-project .se3-mapping [data-mapping-controls] { margin: 0 1.4rem 0.8rem; }
+.se3-mapping .project-animation-controls__timeline { flex-basis: 15rem; }
+.se3-edge-jumps {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 1.2em;
+}
+.se3-project .se3-edge-jumps button {
+  padding: 0.25em 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 0.76rem;
+  color: var(--retro-muted);
+}
+.se3-project .se3-edge-jumps button[aria-current] {
+  border-color: var(--retro-accent);
+  color: var(--retro-accent);
+}
+@container (max-width: 719px) {
+  .se3-map-svg { max-width: 370px; margin-inline: auto; }
+  .se3-mapping__formula--conversion { padding-block: 0.35em; }
+  .se3-edge {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0.75em;
+    font-size: clamp(14px, 4.6cqw, 17px);
+  }
+  .se3-edge__drawing svg { max-height: min(78cqw, 310px); }
+  .se3-edge__calculation {
+    width: min(90%, 355px);
+    margin-inline: auto;
+    padding: 0.8em 0 0;
+    border-left: 0;
+    border-top: 1px solid #dfe6e2;
+  }
+  .se3-edge [data-edge-panel] { gap: 0.52em; }
+  .se3-edge [data-edge-panel] strong { font-size: 1.06em; }
+  .se3-edge__update { line-height: 1.55; }
+}
+@media (max-width: 740px) {
+  .se3-project .se3-mapping [data-mapping-controls] { margin-inline: 0.75rem; }
+  .se3-project .se3-mapping [data-mapping-controls] button { font-size: 0.73rem; }
+  .se3-project .se3-mapping [data-mapping-controls] .project-animation-controls__play { min-width: 0; }
+  .se3-mapping .project-animation-controls__timeline { flex-basis: 100%; }
+  .se3-edge-jumps { justify-content: space-between; gap: 0.2rem; }
+  .se3-project .se3-mapping [data-mapping-controls] button { min-height: 38px; }
+}
+@media (max-width: 380px) {
+  .se3-project .se3-mapping [data-mapping-controls] { margin-inline: 0.35rem; }
+  .se3-project .se3-mapping [data-mapping-controls] button { padding-inline: 0.36rem; }
+  .se3-edge__result { gap: 0 0.65em; }
+}
+
 .se3-project .se3-experiment-figure { margin: 1.8rem 0 2.5rem; }
 .se3-gallery {
   display: grid;

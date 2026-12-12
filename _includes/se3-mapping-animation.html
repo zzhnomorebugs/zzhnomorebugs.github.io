@@ -3,7 +3,7 @@
   <header class="se3-mapping__header">
     <p class="se3-mapping__panel-label">{% if mapping_language == 'zh' %}(b) 去噪轨迹与单步映射{% else %}(b) Denoising trajectories and one-step mappings{% endif %}</p>
     <h3>{% if mapping_language == 'zh' %}一条去噪轨迹，三个空间中的同步变化{% else %}One denoising trajectory across three spaces{% endif %}</h3>
-    <p>{% if mapping_language == 'zh' %}先看从 \(\mathcal C_T\) 到 \(\mathcal C_0\) 的整体去噪：灰色坐标空间 \(L\) 与 \(N\)、\(M\) 球面上的三条轨迹同步游走。动画随后暂停并放大其中一小步，依次展示模型读取 \(d_s\)、预测距离变化、转换切空间，再通过 Shift 完成 \(\mathcal C_s\to\mathcal C_t\)（\(t&lt;s\)）；映射完成后，镜头退回全景，继续沿原来的轨迹去噪。{% else %}First follow the denoising process from \(\mathcal C_T\) to \(\mathcal C_0\): the trajectories in the gray coordinate space \(L\) and on \(N\) and \(M\) advance together. The animation then pauses and zooms into one step: the model reads \(d_s\), predicts a distance change, maps it between tangent spaces, and applies Shift to update \(\mathcal C_s\to\mathcal C_t\), with \(t&lt;s\). Once the mapping is complete, the view pulls back and denoising continues along the same trajectories.{% endif %}</p>
+    <p>{% if mapping_language == 'zh' %}从 \(\mathcal C_T\) 到 \(\mathcal C_0\)，同一结构在三个空间中同步变化。放大其中一步，看看一条边的距离提案如何移动两个端点，再看相邻边如何共同决定一个点的位移。{% else %}Follow one structure from \(\mathcal C_T\) to \(\mathcal C_0\) across three spaces. Zoom in to see how a proposed length change moves both endpoints and how neighboring edges jointly move one point.{% endif %}</p>
   </header>
 
   <ol class="se3-mapping__story" aria-label="{% if mapping_language == 'zh' %}动画顺序{% else %}Animation sequence{% endif %}">
@@ -23,6 +23,71 @@
         \(\displaystyle\frac{-F^{\mathcal N}}{2(n-1)}\circledast\frac{\partial d_s}{\partial\mathcal C_s}\)
       </div>
       <div class="se3-mapping__formula se3-mapping__formula--recompute" data-mapping-recompute-formula aria-hidden="true">\(\displaystyle d=\operatorname{adj}(\mathcal C)\)</div>
+      <div class="se3-edge" data-mapping-edge aria-hidden="true">
+        <div class="se3-edge__drawing">
+          <div class="se3-edge__label">{% if mapping_language == 'zh' %}局部示意 · 三维点集{% else %}Local example · 3D points{% endif %} \((n=4)\)</div>
+          <svg viewBox="0 0 440 350" data-edge-plot role="img" aria-label="{% if mapping_language == 'zh' %}跟踪边 u、v 的两个端点。先看单边位移，再把三条边对 u 的贡献首尾相接，红箭头表示合成位移。{% else %}Track the endpoints of edge u, v. After the single-edge example, three contributions at u join head to tail. Red shows their sum.{% endif %}"></svg>
+          <div class="se3-edge__scale">{% if mapping_language == 'zh' %}点位按原比例绘制，位移箭头放大 \(16\) 倍{% else %}Points to scale · Displacement arrows \(\times 16\){% endif %}</div>
+        </div>
+        <div class="se3-edge__calculation">
+          <div data-edge-panel="single">
+            <strong>{% if mapping_language == 'zh' %}只给一条边提案{% else %}Propose a longer edge{% endif %}</strong>
+            <div>\(d_{uv}=1.00\)<span class="se3-edge__proposal">\(\delta=\alpha_{uv}=+0.12\)</span></div>
+            <div data-edge-reveal="split">
+              \(u_{uv}=\dfrac{x_u-x_v}{d_{uv}}\)
+              <div>\(\dfrac{\delta}{2(n-1)}=\dfrac{0.12}{6}=0.02\)</div>
+            </div>
+            <div data-edge-reveal="pair" class="se3-edge__update">
+              \(\Delta x_u=+0.02\,u_{uv}\)<br>
+              \(\Delta x_v=-0.02\,u_{uv}\)
+            </div>
+            <div data-edge-reveal="single" class="se3-edge__result">
+              <span>{% if mapping_language == 'zh' %}提案{% else %}Proposed{% endif %} <b class="se3-edge__proposal" data-edge-proposed></b></span>
+              <span>{% if mapping_language == 'zh' %}单边{% else %}Actual{% endif %} <b data-edge-single></b> (<span data-edge-gain></span>)</span>
+            </div>
+          </div>
+          <div data-edge-panel="sum">
+            <strong>{% if mapping_language == 'zh' %}三条边如何共同移动 \(u\)？{% else %}Three edges move \(u\){% endif %}</strong>
+            <div>{% if mapping_language == 'zh' %}在原构型上计算三个分量，首尾相接。其余边的提案为零。{% else %}Add the vectors from the original positions head to tail. All other proposals are zero.{% endif %}</div>
+            <div class="se3-edge__terms">
+              <div data-edge-term="0">\(\alpha_{uv}=+0.12\)</div>
+              <div data-edge-term="1">\(\alpha_{uw}=+0.12\)</div>
+              <div data-edge-term="2">\(\alpha_{uz}=-0.09\)</div>
+            </div>
+            <div data-edge-reveal="sum" class="se3-edge__update">
+              \(\displaystyle\Delta x_u\approx\frac{1}{2(n-1)}\sum_{j\ne u}\alpha_{uj}u_{uj}\)
+            </div>
+          </div>
+          <div data-edge-panel="shift">
+            <strong>{% if mapping_language == 'zh' %}同时更新四个点{% else %}Move all four points together{% endif %}</strong>
+            <div>\(\alpha=v_M=-F^{\mathcal N}(d_s,s)\)</div>
+            <div class="se3-edge__update">\(\mathcal C_t=\mathcal C_s+\Delta\mathcal C_s\)</div>
+            <div data-edge-reveal="distance">
+              \(d_t=\operatorname{adj}(\mathcal C_t)\)
+              <div>{% if mapping_language == 'zh' %}用新坐标重算目标边的长度。{% else %}Measure the edge again in 3D.{% endif %}</div>
+              <div class="se3-edge__result">
+                <span>{% if mapping_language == 'zh' %}单边{% else %}One edge{% endif %} <b data-edge-single></b></span>
+                <span>{% if mapping_language == 'zh' %}多边{% else %}Combined{% endif %} <b data-edge-combined></b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="project-animation-controls" data-mapping-controls hidden>
+      <button type="button" class="project-animation-controls__play" data-mapping-play>{% if mapping_language == 'zh' %}播放动画{% else %}Play animation{% endif %}</button>
+      <button type="button" data-mapping-step-play>{% if mapping_language == 'zh' %}放大当前小步{% else %}Inspect this step{% endif %}</button>
+      <button type="button" data-mapping-restart>{% if mapping_language == 'zh' %}从头开始{% else %}Restart{% endif %}</button>
+      <div class="project-animation-controls__timeline">
+        <label class="project-animation-controls__label" for="se3-mapping-progress">{% if mapping_language == 'zh' %}动画进度{% else %}Animation progress{% endif %}</label>
+        <input id="se3-mapping-progress" class="project-animation-controls__progress" type="range" min="0" max="0" value="0" step="1" data-mapping-progress>
+        <output class="project-animation-controls__time" for="se3-mapping-progress" data-mapping-counter hidden aria-hidden="true"></output>
+      </div>
+      <div class="se3-edge-jumps" role="group" aria-label="{% if mapping_language == 'zh' %}跳到局部示意{% else %}Jump to a local example frame{% endif %}">
+        <button type="button" data-edge-jump="single">{% if mapping_language == 'zh' %}单边位移{% else %}One edge{% endif %}</button>
+        <button type="button" data-edge-jump="sum">{% if mapping_language == 'zh' %}邻边合成{% else %}Vector sum{% endif %}</button>
+        <button type="button" data-edge-jump="shift">{% if mapping_language == 'zh' %}重算距离{% else %}Remeasure{% endif %}</button>
+      </div>
     </div>
     <div class="se3-mapping__dynamics">
     <section class="se3-mapping__dynamics-panel" data-mapping-equations="overview" aria-hidden="false">
@@ -54,16 +119,6 @@
     </div>
   </div>
 
-  <div class="project-animation-controls" data-mapping-controls hidden>
-    <button type="button" class="project-animation-controls__play" data-mapping-play>{% if mapping_language == 'zh' %}播放动画{% else %}Play animation{% endif %}</button>
-    <button type="button" data-mapping-step-play>{% if mapping_language == 'zh' %}放大当前小步{% else %}Inspect this step{% endif %}</button>
-    <button type="button" data-mapping-restart>{% if mapping_language == 'zh' %}从头开始{% else %}Restart{% endif %}</button>
-    <div class="project-animation-controls__timeline">
-      <label class="project-animation-controls__label" for="se3-mapping-progress">{% if mapping_language == 'zh' %}动画进度{% else %}Animation progress{% endif %}</label>
-      <input id="se3-mapping-progress" class="project-animation-controls__progress" type="range" min="0" max="0" value="0" step="1" data-mapping-progress>
-      <output class="project-animation-controls__time" for="se3-mapping-progress" data-mapping-counter hidden aria-hidden="true"></output>
-    </div>
-  </div>
   <p class="se3-mapping__status" data-mapping-status aria-live="polite">{% if mapping_language == 'zh' %}当前小步：读取距离 → 预测距离切向量 → 转换到坐标切空间 → Shift 更新坐标。{% else %}Current step: read distances → predict a distance tangent vector → map to the coordinate tangent space → Shift the coordinates.{% endif %}</p>
 
   <ol class="se3-mapping__steps">
@@ -96,6 +151,7 @@
       <p>{% if mapping_language == 'zh' %}这就完成了一个逆向小步。重复同样的循环，三个空间中的对应点沿各自曲线同步前进，直到 \(\mathcal C_0\)。{% else %}This completes one reverse step. Repeating the loop advances corresponding points along all three trajectories until \(\mathcal C_0\).{% endif %}</p>
     </li>
   </ol>
-  <p class="se3-mapping__note">{% if mapping_language == 'zh' %}球面与去噪路径为几何示意，切向量按统一长度放大显示；Shift 结束后，等长红色箭头表示对应的坐标更新，真实采样的各步长度可以不同。细虚线标示切向端点与球面的几何间距。沿边公式是小步长下的局部近似；实现直接维护普通坐标，无需每步显式重建 \(N\) 中的代表。{% else %}The spheres and denoising paths are geometric illustrations with tangent vectors enlarged to a common display length. After Shift, an equal-length red arrow shows the corresponding coordinate update; actual sampling steps can have different lengths. Thin dashed guides show the geometric gap between each tangent endpoint and the sphere. The edge formula is a local approximation for small steps; implementation maintains ordinary coordinates without explicitly reconstructing a representative in \(N\) at every step.{% endif %}</p>
+  <p class="se3-mapping__note">{% if mapping_language == 'zh' %}球面与去噪路径为几何示意，全景中的切向量与红色更新箭头按统一长度显示。四点算例独立于轨迹，用来说明式 (10)–(14) 的局部近似。细虚线标示切向端点与球面的几何间距。实现直接维护普通坐标，无需每步显式重建 \(N\) 中的代表。{% else %}The schematic trajectories use a common display length for tangents and coordinate updates. The four-point example illustrates the local approximation in Eqs. (10)–(14) independently of the trajectory. Thin dashed guides show the geometric gap between each tangent endpoint and the sphere. Sampling maintains ordinary coordinates without explicitly reconstructing a representative in \(N\) at every step.{% endif %}</p>
 </div>
+<script src="{{ base_path }}/assets/js/se3-edge-example.js?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ base_path }}/assets/js/se3-mapping.js?v={{ site.time | date: '%s' }}" defer></script>
