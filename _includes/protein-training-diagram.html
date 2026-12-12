@@ -1,12 +1,8 @@
 {% assign diagram_id = 'pt-' | append: stage.id | append: '-' | append: size %}
-{% assign nodes = geometry.nodes %}
-{% assign edges = geometry.edges %}
-{% assign labels = geometry.labels %}
-{% if stage.id != 'pretrain' %}
-  {% assign nodes = nodes | concat: layout_data.pair.nodes %}
-  {% assign edges = edges | concat: layout_data.pair.edges %}
-  {% assign labels = labels | concat: layout_data.pair.labels %}
-{% endif %}
+{% comment %}Liquid concat flattens coordinate rows. Iterate the layers separately.{% endcomment %}
+{% assign layer_names = stage.id %}
+{% if stage.id != 'pretrain' %}{% assign layer_names = layer_names | append: ' pair' %}{% endif %}
+{% assign layers = layer_names | split: ' ' %}
 <svg class="protein-training__diagram protein-training__diagram--{{ size }}" data-training-diagram="{{ size }}"
      viewBox="0 0 {{ geometry.width }} {{ geometry.height }}" role="img" aria-labelledby="{{ diagram_id }}-title {{ diagram_id }}-desc">
   <title id="{{ diagram_id }}-title">{{ stage.name }} · {{ stage.title | strip_html }}</title>
@@ -36,7 +32,9 @@
   {% if geometry.frame %}
   <rect class="pt-network-frame" x="{{ geometry.frame[0] }}" y="{{ geometry.frame[1] }}" width="{{ geometry.frame[2] }}" height="{{ geometry.frame[3] }}" rx="6"/>
   {% endif %}
-  {% for edge in edges %}
+  {% for layer in layers %}
+  {% assign part = layout_data[layer] %}
+  {% for edge in part.edges %}
   {% assign edge_beat = edge[1] %}
   {% assign edge_order = edge[4] | default: 0 %}
   {% if stage.id == 'generate' %}
@@ -50,11 +48,17 @@
   <path data-flow-edge="{{ edge[0] }}" data-beat="{{ edge_beat }}" data-order="{{ edge_order }}"
     class="pt-wire pt-color--{{ edge[2] }}" d="{{ edge[3] }}" marker-end="url(#{{ diagram_id }}-arrow-{{ edge[2] }})"/>
   {% endfor %}
-  {% for label in labels %}
+  {% endfor %}
+  {% for layer in layers %}
+  {% assign part = layout_data[layer] %}
+  {% for label in part.labels %}
   {% assign label_key = label[0] %}
   <text class="pt-edge-label pt-label--{{ label[0] }}" x="{{ label[1] }}" y="{{ label[2] }}">{{ training[label_key] }}{% if label[0] == 'target' %} <tspan class="pt-math">x</tspan>{% endif %}</text>
   {% endfor %}
-  {% for node in nodes %}
+  {% endfor %}
+  {% for layer in layers %}
+  {% assign part = layout_data[layer] %}
+  {% for node in part.nodes %}
   {% assign kind = node[0] %}
   {% assign w = node[3] %}
   {% assign h = node[4] %}
@@ -147,5 +151,6 @@
       <text class="pt-node-detail pt-roman" x="{{ mid }}" y="{{ cy | plus: 17 }}"><tspan class="pt-calligraphic">L</tspan>(<tspan class="pt-math">q</tspan>, <tspan class="pt-math">x</tspan>, <tspan class="pt-math">t</tspan>)</text>
     {% endcase %}
   </g>
+  {% endfor %}
   {% endfor %}
 </svg>
