@@ -180,15 +180,19 @@
   // Matrix entry (i,j) is an arrow FROM j TO i. The loops include self-reads.
   function network(scene, name) {
     const group = scene.querySelector('[data-dns-edges]');
-    const routes = [
-      'M52 145 C-16 114 6 219 59 175', 'M155 62 Q98 67 82 126', 'M259 159 Q180 175 104 159',
-      'M98 142 Q148 123 168 87', 'M159 48 C112 -8 248 -8 202 46', 'M262 142 Q212 123 192 87',
-      'M95 171 Q180 229 263 173', 'M205 62 Q262 67 278 126', 'M308 145 C376 114 354 219 301 175'
-    ];
-    const arrows = routes.map((d, i) => {
-      const source = 1 + i % 3;
+    // The three centers are 120 degrees apart on a radius-105 circle.
+    // Rotate a single set of routes from the top node, mirroring left turns.
+    const loop = 'M-14 -126 A24 24 0 1 1 16 -128';
+    const outer = 'M25 -101.98 A105 105 0 0 1 101.8 25.75';
+    const inner = 'M4 -80 Q12 -8 65 41';
+    const arrows = Array.from({ length: 9 }, (_, i) => {
+      const source = 1 + i % 3, target = 1 + Math.floor(i / 3);
+      const direction = (target - source + 3) % 3 === 2 ? -1 : 1;
+      const outside = target === 2 || (source === 1 && target === 3);
       return svg(group, 'path', {
-        d, class: 'dns-c' + source, stroke: 'currentColor', 'data-dns-edge': '',
+        d: source === target ? loop : outside ? outer : inner,
+        transform: 'translate(166 184) rotate(' + (source - 2) * 120 + ') scale(' + direction + ' 1)',
+        class: 'dns-c' + source, stroke: 'currentColor', 'data-dns-edge': '',
         'marker-end': 'url(#dns-' + name + '-' + source + ')'
       });
     });

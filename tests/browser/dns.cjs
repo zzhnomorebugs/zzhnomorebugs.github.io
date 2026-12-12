@@ -75,7 +75,32 @@ async function checkPlayer(page, kind, lang) {
     assert.ok(await cue.evaluate(el => [...el.querySelectorAll('mjx-math')].every(m =>
       m.checkVisibility({ visibilityProperty: true, opacityProperty: true }))), 'the cue includes visible math');
     assert.equal(await root.locator('.dns-stage').evaluate(el => el.clientHeight), stageHeight);
-    if (model) assert.equal(await root.locator('[data-dns-scene][aria-hidden=false]').count(), 1);
+    const scene = root.locator('[data-dns-scene][aria-hidden=false]');
+    if (model) assert.equal(await scene.count(), 1);
+    if (model && i === 2) {
+      const cells = scene.locator('[data-dns-weight-cell]');
+      assert.equal(await cells.count(), 9);
+      assert.ok(await cells.evaluateAll(nodes => nodes.every(node => {
+        const { width, height } = node.getBoundingClientRect();
+        return width > 0 && width === height;
+      })), 'the nine interaction weights occupy square cells');
+    }
+    if (model && (i === 2 || i === 4)) {
+      const circles = scene.locator('.dns-network svg > circle');
+      assert.equal(await circles.count(), 3);
+      const sides = await circles.evaluateAll(nodes => {
+        const centers = nodes.map(node => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x + width / 2, y + height / 2];
+        });
+        return centers.map(([x, y], j) => {
+          const [u, v] = centers[(j + 1) % 3];
+          return Math.hypot(x - u, y - v);
+        });
+      });
+      assert.ok(Math.min(...sides) > 0 && Math.max(...sides) - Math.min(...sides) <= 1,
+        `scene ${i + 1} network must be equilateral, measured sides ${sides}`);
+    }
     assert.ok(await root.evaluate(el => {
       const width = document.documentElement.clientWidth;
       return el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= width + 1 &&

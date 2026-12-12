@@ -171,7 +171,7 @@
 .dns-path-labels span { line-height: 2.35; }
 .dns-network {
   position: relative;
-  max-width: 21rem;
+  max-width: 17rem;
   margin: .45rem auto 0;
 }
 .dns-network svg { width: 100%; }
@@ -182,15 +182,16 @@
 }
 .dns-network circle.dns-c2 { stroke-width: 3.5; }
 .dns-network span { position: absolute; transform: translate(-50%,-50%); font-size: 1.1em; }
-.dns-network .dns-c1:is(span) { top: 66.96%; left: 21.11%; }
-.dns-network .dns-c2:is(span) { top: 26.96%; left: 50%; }
-.dns-network .dns-c3:is(span) { top: 66.96%; left: 78.89%; }
+.dns-network .dns-c1:is(span) { top: 77.29%; left: 22.61%; }
+.dns-network .dns-c2:is(span) { top: 25.82%; left: 50%; }
+.dns-network .dns-c3:is(span) { top: 77.29%; left: 77.39%; }
 .dns-matrix {
+  --dns-cell: 4rem;
   display: grid;
-  max-width: 17rem;
+  width: max-content;
   margin: .5rem auto 0;
-  grid-template-columns: 3.3rem repeat(3,minmax(0,1fr));
-  grid-template-rows: 1.6rem repeat(3, 2.95rem);
+  grid-template-columns: 3.6rem repeat(3, var(--dns-cell));
+  grid-template-rows: 1.6rem repeat(3, var(--dns-cell));
   gap: .15rem;
   position: relative;
 }
@@ -275,8 +276,8 @@
   .dns-pair > div { min-width: 0; }
   .dns-observations { max-width: 23rem; margin: .3rem auto; }
   .dns-observations [data-sample] span { line-height: 1.8; }
-  .dns-matrix { grid-template-rows: 1.3rem repeat(3, 1.9rem); max-width: 15rem; }
-  .dns-network { max-width: 15.5rem; }
+  .dns-matrix { --dns-cell: 3.125rem; }
+  .dns-network { max-width: 11.75rem; }
   .dns-orbit { max-width: 16rem; }
   .dns-clock { max-width: 15rem; }
   .dns-cue { margin: .6rem 0; }
