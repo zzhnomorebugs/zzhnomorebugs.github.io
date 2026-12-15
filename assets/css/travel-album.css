@@ -293,6 +293,95 @@ html:has(.travel-site-header) [id] { scroll-margin-top: 0; }
   .travel-date-mobile a { min-height: 42px; white-space: normal; }
 }
 
+/* Keep the journal-specific typography and use the same gutters in each album. */
+@media screen {
+  main {
+    --photo-gap: clamp(8px, 1.3vw, 16px);
+    --row-gap: clamp(16px, 2vw, 24px);
+    --chapter-gap: clamp(36px, 4vw, 56px);
+  }
+
+  :is(main.journal, .day-body) .travel-photos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--row-gap) var(--photo-gap);
+  }
+
+  main .travel-photos.portrait-pair {
+    max-width: 840px;
+    margin-inline: auto;
+  }
+
+  /* Split the available width by aspect ratio. Allow for subpixel rounding
+     when wrapping, then distribute the fraction left over within the row. */
+  main .travel-photos > figure[id^="photo-"]:is(.photo, .photograph) {
+    flex: 1 0 calc((100% - var(--photo-gaps) * var(--photo-gap)) * var(--photo-share) - 0.1px);
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  main .travel-photos figure[id] .photo-open img[width] {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+  }
+
+  main figure[id^="photo-"] figcaption {
+    margin-top: 6px;
+    padding-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Singapore */
+  #journal-body {
+    --journal-gutter: clamp(20px, 3vw, 32px);
+    padding-inline: var(--journal-gutter);
+  }
+  #journal-body .chapter { padding-block: var(--chapter-gap) 0; }
+  #journal-body .chapter.night {
+    margin: var(--chapter-gap) calc(-1 * var(--journal-gutter)) 0;
+    padding: var(--row-gap) var(--journal-gutter);
+  }
+  #journal-body .chapter > :is(.chapter-head, .row, .photo) { margin-block: 0 var(--row-gap); }
+  #journal-body .chapter > :last-child { margin-bottom: 0; }
+
+  /* Rio */
+  .journal:not(#journal-body) .chapter { margin-bottom: var(--chapter-gap); }
+  .journal .part-divider { margin-block: var(--chapter-gap) var(--row-gap); }
+  .journal .daily-fragments { margin-block: var(--row-gap) var(--chapter-gap); }
+  .journal .chapter > .travel-photos:not(:first-child) { margin-top: var(--row-gap); }
+  .transit-fragments .small-things { width: 100%; }
+
+  /* Seoul */
+  main .day { padding-block: var(--chapter-gap) 0; }
+  main .day-body { margin-inline: auto; }
+  main .day-heading, main .event, main .photo-cluster { margin-bottom: var(--row-gap); }
+  main .event h3 { margin-bottom: 12px; }
+  main .day-table {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--row-gap) var(--photo-gap);
+    padding-top: var(--row-gap);
+    margin-bottom: var(--row-gap);
+  }
+  .day-table > :is(.table-heading, .meal-event) { flex: 1 0 100%; min-width: 0; }
+  .day-table .meal-event:has(> .single) { flex-basis: 45%; text-align: center; }
+  .day-table :is(.table-heading, .meal-event, .photo-cluster, h3) { margin-bottom: 0; }
+  .day-table .meal-small.single { max-width: 100%; margin: 0; }
+}
+
+@media screen and (min-width: 701px) {
+  /* Keep the narrow sidebar beside Rio's lead photo stacked. */
+  main .favela-lead > .travel-photos { display: grid; }
+
+  .day-table .meal-event:has(> .single) { flex-basis: 22%; }
+}
+
 @media print {
   .travel-site-header, .travel-date-nav, .travel-skip { display: none !important; }
   .travel-hero.travel-hero { padding-block: 0; }

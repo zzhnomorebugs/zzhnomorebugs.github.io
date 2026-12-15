@@ -23,7 +23,7 @@ const albums = [
   {
     slug: 'icml-2026-seoul', count: 136, chapter: 'day-05', first: '001',
     start: ['154', '11:33', /COEX/i], next: ['159', '12:29'],
-    other: ['226', '21:24', /蚕室|Jamsil/i],
+    other: ['215', '19:32', /鹤洞|Hakdong/i], neighbor: ['226', '21:24', /蚕室|Jamsil/i],
     jump: ['203', '11:26'],
   },
 ];
@@ -87,6 +87,26 @@ async function photoInView(page, id) {
   }, id);
 }
 
+async function checkPhotoRows(page) {
+  const rows = await page.locator('.travel-photos').evaluateAll(groups => groups.flatMap(group => {
+    const lines = new Map();
+    for (const img of group.querySelectorAll('figure img')) {
+      const { top, width, height } = img.getBoundingClientRect();
+      if (!lines.has(top)) lines.set(top, []);
+      lines.get(top).push({
+        id: img.closest('figure').id, height,
+        expected: width * img.getAttribute('height') / img.getAttribute('width'),
+      });
+    }
+    return [...lines.values()];
+  }));
+  assert.ok(rows.some(row => row.length > 1), 'Album contains side-by-side photographs');
+  for (const row of rows) for (const { id, height, expected } of row) {
+    assert.ok(height > 0 && Math.abs(height - expected) < 1, 'Original aspect ratio for ' + id);
+    assert.ok(Math.abs(height - row[0].height) < 1, 'Equal image heights in row with ' + id);
+  }
+}
+
 async function current(page, [id, time, place], viewer = false) {
   const selector = viewer ? 'dialog[open] .trip-track' : '.trip-track:not(dialog *)';
   const track = page.locator(selector + '[data-photo-id="' + id + '"]');
@@ -115,12 +135,18 @@ for (const lang of ['zh', 'en']) for (const mobile of [false, true]) {
     for (const { slug } of albums) {
       assert.ok(hrefs.some(href => new URL(href, base).pathname === new URL(albumPath(slug), base).pathname), slug);
     }
+    const covers = page.locator('.travel-cover');
+    const destinations = links => links.map(a => a.pathname);
+    assert.deepEqual(await covers.evaluateAll(destinations), await atlas.locator('.trip-years a').evaluateAll(destinations));
+    const tops = await covers.evaluateAll(links => links.map(a => a.offsetTop));
+    assert.equal(new Set(tops).size, mobile ? albums.length : 1);
   });
 
-  for (const { slug, count, chapter, first, start, next, other, jump } of albums) {
+  for (const { slug, count, chapter, first, start, next, other, neighbor, jump } of albums) {
     test(slug + ' route, viewer and chapter navigation ' + variant, { timeout: 60_000 }, async t => {
       const page = await visit(t, albumPath(slug) + '#photo-' + start[0], mobile);
       await photoInView(page, start[0]);
+      await checkPhotoRows(page);
       const track = await current(page, start);
       const expand = track.locator('.trip-expand');
       const wasOpen = await expand.getAttribute('aria-expanded');
@@ -149,6 +175,12 @@ for (const lang of ['zh', 'en']) for (const mobile of [false, true]) {
       // Scroll away from a photo hash. A stale hash must not pin the old location.
       await page.locator('#photo-' + other[0]).evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
       await current(page, other);
+      if (neighbor) {
+        // Scrolling picks the first item in a row. Focus can select its neighbor.
+        await photoInView(page, neighbor[0]);
+        await page.locator('#photo-' + neighbor[0] + ' .photo-open').focus();
+        await current(page, neighbor);
+      }
       if (mobile) await press(page, page.locator('#journal-dates summary'), true);
       await press(page, page.locator('#journal-dates a[href="#' + chapter + '"]:visible'), mobile);
       await photoInView(page, first);

@@ -5,6 +5,54 @@
   const dates = document.getElementById('journal-dates');
   if (!header || !navigation || !toggle || !dates) return;
 
+  // Only justify uninterrupted photo groups. Leave prose, solo images and the
+  // concert viewer in their original layouts and keep every anchor in place.
+  const photos = [...document.querySelectorAll('main figure[id^="photo-"]')];
+  const groups = new Set(photos.map(photo => photo.parentElement));
+  const narrow = matchMedia('(max-width: 700px)');
+  function rowSize(ratios) {
+    const left = ratios.length;
+    if (narrow.matches) {
+      // Prefer pairs. For an odd count, feature one landscape or fit a
+      // portrait trio together instead of leaving a tall last image.
+      if (left % 2 && ratios[0] > 1) return 1;
+      if (left === 3 && ratios[0] < 1 && ratios[2] < 1) return 3;
+      return Math.min(2, left);
+    }
+    // Avoid a single trailing image and put the wider pair in the shorter row.
+    if (left === 4) return ratios.filter(r => r < 1).length >= 3 ? 4 : 2;
+    if (left === 5 && ratios[0] + ratios[1] > ratios[3] + ratios[4]) return 2;
+    return Math.min(3, left);
+  }
+
+  const layoutPhotos = () => {
+    for (const group of groups) {
+      const items = [...group.children];
+      if (items.length < 2 || !items.every(item => item.matches('figure[id^="photo-"]'))) continue;
+
+      // The HTML dimensions are available before lazy images have a source.
+      const ratios = items.map(item => {
+        const img = item.querySelector('img');
+        return img?.getAttribute('width') / img?.getAttribute('height');
+      });
+      if (!ratios.every(r => Number.isFinite(r) && r > 0)) continue;
+
+      group.classList.add('travel-photos');
+      group.classList.toggle('portrait-pair', items.length === 2 && ratios.every(r => r < 1));
+      for (let start = 0; start < items.length;) {
+        const count = rowSize(ratios.slice(start));
+        const sum = ratios.slice(start, start + count).reduce((a, b) => a + b);
+        for (let i = start; i < start + count; i++) {
+          items[i].style.setProperty('--photo-share', ratios[i] / sum);
+          items[i].style.setProperty('--photo-gaps', count - 1);
+        }
+        start += count;
+      }
+    }
+  };
+  layoutPhotos();
+  narrow.addEventListener('change', layoutPhotos);
+
   const chinese = document.documentElement.lang === 'zh-CN';
   const mobile = matchMedia('(max-width: 940px)');
   const setMenu = (open) => {
@@ -42,7 +90,6 @@
   const languageLink = navigation.querySelector('.masthead__menu-item--lang a[hreflang]');
   if (languageLink) {
     const chapters = [...document.querySelectorAll('main :is(.day, .chapter, .part-divider)[id]')];
-    const photos = [...document.querySelectorAll('main figure[id^="photo-"]')];
     const setLanguageHash = () => {
       const hash = location.hash;
       let id;

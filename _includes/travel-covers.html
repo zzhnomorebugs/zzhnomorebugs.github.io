@@ -18,7 +18,7 @@
   </div>
 </section>
 <ul class="travel-covers">
-  {% for entry in site.data.travel %}
+  {% for entry in trips_by_date %}
     <li>
       <a class="travel-cover" href="{{ base_path }}{{ entry.urls[travel_locale] }}">
         <img class="travel-cover__image" src="{{ base_path }}{{ entry.preview }}" width="820" height="492" decoding="async"{% unless forloop.first %} loading="lazy"{% endunless %} alt="{{ entry.cover_alt[travel_locale] | escape }}">

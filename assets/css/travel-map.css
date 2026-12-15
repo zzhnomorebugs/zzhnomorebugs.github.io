@@ -62,13 +62,13 @@
 .trip-chart text.is-here { font-weight: 750; fill: var(--tm-ink) }
 .archive .trip-atlas {
   max-inline-size: 50rem;
-  margin: 1.5rem auto 2.8rem;
+  margin: 1rem auto;
 }
 .trip-atlas-map { aspect-ratio: 2.24; border-radius: 4px }
 .trip-atlas-map text { font-size: clamp(12px,1.4vw,16px); font-weight: 650 }
 .trip-atlas-map .trip-leg { stroke-width: 1.7; stroke-dasharray: 4 6 }
 .trip-atlas-map a:hover text, .trip-atlas-map a:focus text, .trip-atlas-map a.is-hot text { fill: var(--tm-pin) }
-.trip-years { display: flex; margin: 18px auto 0 }
+.trip-years { display: flex; margin: 12px auto 0 }
 .trip-years a {
   display: grid;
   position: relative;
