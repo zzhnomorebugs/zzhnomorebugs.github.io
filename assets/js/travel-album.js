@@ -29,9 +29,12 @@
   const summary = dates.querySelector('.travel-date-mobile summary');
   const measure = () => {
     root.style.setProperty('--travel-header-height', header.offsetHeight + 'px');
-    root.style.setProperty('--travel-date-height', (summary.offsetHeight ? summary.offsetHeight + 2 : dates.offsetHeight) + 'px');
+    const openMenu = summary.offsetHeight && dates.querySelector('details[open] .travel-date-list');
+    const height = dates.offsetHeight - (openMenu?.offsetHeight || 0);
+    root.style.setProperty('--travel-date-height', height + 'px');
   };
   measure();
+  dates.addEventListener('travel:track-ready', measure);
   const resize = new ResizeObserver(measure);
   resize.observe(header);
   resize.observe(dates);
@@ -48,16 +51,21 @@
       } catch {
         // Fall back to the current scroll position for malformed fragments.
       }
-      if (id && document.getElementById(id)) {
+      const readingLine = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 1;
+      const requested = id && document.getElementById(id);
+      const position = requested && requested.getBoundingClientRect();
+      if (position && position.bottom > readingLine - 15 && position.top < window.innerHeight &&
+          (requested.matches('figure, #concert-book') || position.top >= readingLine - 45)) {
         languageLink.hash = hash;
         return;
       }
 
-      const readingLine = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 1;
-      const photo = photos.find((photo) => {
+      const selected = dates.querySelector('.trip-track')?.dataset.photoId;
+      const row = photos.filter((photo) => {
         const { top, bottom } = photo.getBoundingClientRect();
         return top <= readingLine && bottom > readingLine;
       });
+      const photo = row.find(el => el.id === 'photo-' + selected) || row[0];
       const anchor = photo || chapters.findLast((chapter) => chapter.getBoundingClientRect().top <= readingLine);
       languageLink.hash = anchor?.id || '';
     };
@@ -83,5 +91,6 @@
     anchor.closest('details')?.removeAttribute('open');
   });
   window.addEventListener('hashchange', () => updateCurrent());
+  dates.addEventListener('travel:reposition', () => updateCurrent());
   updateCurrent();
 })();

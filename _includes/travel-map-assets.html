@@ -1,0 +1,7 @@
+<link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}">
+<script defer src="{{ '/assets/js/travel-land.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/travel-map.js' | relative_url }}"></script>
+{% if page.travel_slug %}
+  <script defer src="{{ '/assets/js/travel-routes/' | append: page.travel_slug | append: '.js' | relative_url }}"></script>
+  <script defer src="{{ '/assets/js/travel-track.js' | relative_url }}" data-journal="{{ page.travel_slug }}"></script>
+{% endif %}

@@ -3,6 +3,20 @@
 {% if page.lang == "zh-CN" %}
   {% assign travel_locale = "zh" %}
 {% endif %}
+{% include travel-map-assets.html %}
+<section class="trip-atlas" aria-label="{% if travel_locale == 'zh' %}按时间浏览旅行目的地{% else %}Trips in chronological order{% endif %}">
+  <div class="trip-atlas-map" hidden></div>
+  <div class="trip-years">
+    {% assign trips_by_date = site.data.travel | sort: "date" %}
+    {% for entry in trips_by_date %}
+      {% assign city = entry.urls.zh | split: "-" | last | split: "." | first %}
+      <a href="{{ base_path }}{{ entry.urls[travel_locale] }}" data-city="{{ city }}">
+        <time datetime="{{ entry.date }}">{{ entry.date | replace: "-", "." }}</time>
+        <span>{% case city %}{% when "singapore" %}{% if travel_locale == 'zh' %}新加坡{% else %}Singapore{% endif %}{% when "rio" %}{% if travel_locale == 'zh' %}里约热内卢{% else %}Rio de Janeiro{% endif %}{% when "seoul" %}{% if travel_locale == 'zh' %}首尔{% else %}Seoul{% endif %}{% else %}{{ entry.title[travel_locale] }}{% endcase %}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
 <ul class="travel-covers">
   {% for entry in site.data.travel %}
     <li>
