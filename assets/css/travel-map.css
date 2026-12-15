@@ -290,6 +290,38 @@
   dialog .trip-mini { height: 68px }
   dialog:has(.trip-track:not([hidden])) :is(.viewer-hint,.viewer-help) { display: none }
 }
+/* Give the journal's two navigation rows more space on desktop. Keep the
+   photo viewer and short screens compact so the image retains its height. */
+@media screen and (min-width:1001px) and (min-height:621px) {
+  #journal-dates {
+    background-color: var(--page, var(--sky, var(--paper, #f7f7f5)));
+  }
+  #journal-dates .travel-date-desktop .travel-date-list {
+    column-gap: clamp(4px, 5vw - 47px, 16px);
+  }
+  #journal-dates .travel-date-desktop a {
+    font-size: clamp(.813rem, 1.2vw, .9375rem);
+    min-height: 56px;
+    padding-inline: clamp(2px, 4vw - 38px, 5px);
+  }
+  #journal-dates .travel-date-desktop a span { font-size: clamp(.75rem, 1.1vw, .875rem) }
+  #journal-dates .trip-strip { grid-template-columns: minmax(0,1.09fr) minmax(0,1fr) }
+  #journal-dates .trip-expand { grid-template-columns: clamp(140px, 20vw - 60px, 200px) minmax(0,1fr) auto }
+  #journal-dates .trip-mini { height: 88px }
+  #journal-dates .trip-place { font-size: 17px }
+  #journal-dates .trip-time,
+  #journal-dates .trip-switch,
+  #journal-dates .trip-line button { font-size: clamp(13px, 1.15vw, 14px) }
+  #journal-dates .trip-switch svg { width: 20px; height: 20px }
+  #journal-dates .trip-line button { padding-top: 32px }
+  #journal-dates .trip-line button::before { top: 16px; height: 2px }
+  #journal-dates .trip-line button::after {
+    top: 12px;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+  }
+}
 @media(max-width:1000px) {
   .trip-switch span { display: none }
   .trip-strip { grid-template-columns: minmax(300px,.95fr) 1fr; gap: 12px; padding-inline: 6px }
