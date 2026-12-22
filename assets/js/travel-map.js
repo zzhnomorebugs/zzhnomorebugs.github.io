@@ -65,16 +65,26 @@
     world: [[31.14,121.8,'上海','Shanghai'],[50.05,8.57,'法兰克福','Frankfurt'],[-23.43,-46.47,'圣保罗','São Paulo'],[-22.81,-43.25,'里约','Rio'],[8.98,38.8,'亚的斯亚贝巴','Addis Ababa'],[22.31,113.93,'香港','Hong Kong'],[1.36,103.99,'新加坡','Singapore'],[22.63,113.81,'深圳','Shenzhen']]
   };
 
-  function labels(map, region, stops, selected) {
+  function labels(map, region, points, active, name) {
     const {w, h, project, svg} = map;
-    const points = stops.map(s => project(s.loc));
     const boxes = points.map(([x,y]) => [x-6, y-6, x+6, y+6]);
     const group = node(svg, 'g', { class: 'trip-map-labels' });
-    function place(loc, name, current) {
-      const [x,y] = project(loc);
+    const candidates = [];
+    function add([x,y], text, current) {
       if (x < 4 || y < 4 || x > w-4 || y > h-4) return;
-      const el = node(group, 'text', { class: current ? 'is-here' : '' }, name);
-      const width = el.getComputedTextLength() + 6;
+      const el = node(group, 'text', { class: current ? 'is-here' : '' }, text);
+      candidates.push({x,y,el});
+    }
+    const [cx,cy] = points[active];
+    add(points[active], name, true);
+    for (const a of anchors[region]) {
+      const [x,y] = project(a);
+      if (Math.hypot(x-cx,y-cy) > 24) add([x,y], a[zh ? 2 : 3], false);
+    }
+    // Measure all labels together before positioning any of them. Interleaving
+    // SVG writes with text measurements forces layout for each new label.
+    for (const c of candidates) c.width = c.el.getComputedTextLength() + 6;
+    candidates.forEach(({x,y,el,width}) => {
       const positions = [[-width/2,-28],[-width/2,10],[12,-10],[-width-12,-10],[12,-26],[-width-12,9]];
       for (const [u,v] of positions) {
         const l = Math.max(3, Math.min(w - width - 3, x+u)), top = y+v;
@@ -86,13 +96,7 @@
         return;
       }
       el.remove();
-    }
-    place(selected.loc, selected.name, true);
-    for (const a of anchors[region]) {
-      const [x,y] = project(a);
-      const [cx,cy] = project(selected.loc);
-      if (Math.hypot(x-cx,y-cy) > 24) place(a, a[zh ? 2 : 3], false);
-    }
+    });
   }
 
   // The backdrop is reused while the pointer moves along a day's route.
@@ -122,7 +126,7 @@
       if (i !== active && !stops[i].waypoint) node(layer,'circle',{cx,cy,r:large?3:1.9,class:'trip-dot' + (i>active?' ahead':'')});
     });
     pin(layer,...points[active],large ? 5.5 : 3.7);
-    if (large) labels(map, region, stops, stops[active]);
+    if (large) labels(map, region, points, active, stops[active].name);
   };
 
   const atlas = document.querySelector('.trip-atlas');

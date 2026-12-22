@@ -181,7 +181,9 @@ for (const lang of languages) {
     await state(true);
     assert.equal(await play.textContent(), labels.pause);
     await waitForMode(labels.predict);
-    assert.notDeepEqual(await firstPicture(), initial, 'autoplay changes the displayed field');
+    // The label switches at the start of the tween, before the first color
+    // necessarily crosses a quantized ramp boundary. Check rendered frames.
+    assert.ok(await root.evaluate(sampleMaskMotion, false), 'autoplay interpolates the displayed field');
 
     await center(overlay);
     await state(true);
@@ -321,6 +323,32 @@ for (const lang of languages) {
     await page.waitForFunction(selector => document.querySelector(selector).dataset.playing === 'false', mask.play);
   });
 }
+
+test('RETRO scrubbing restores the sampled bonds and titles after denoising', async t => {
+  const page = await visit(t, 'retro', 'en', { viewport: { width: 1440, height: 900 } });
+  const states = await page.locator('[data-retro-training]').evaluate(figure => {
+    const slider = figure.querySelector('#rt-progress');
+    const sample = figure.querySelector('[data-rt-field="sample"]');
+    function seek(value) {
+      slider.value = value;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      return {
+        nodes: Array.from(sample.querySelectorAll('[data-rt-field-node]'), n =>
+          [n.dataset.denoisedToken, n.querySelector('title').textContent, n.getAttribute('opacity')]),
+        bonds: Array.from(sample.querySelectorAll('[data-rt-field-edge]'), e => [
+          e.dataset.denoisedToken, e.getAttribute('opacity'),
+          Array.from(e.querySelectorAll('path'), path =>
+            ['pathLength', 'stroke-dasharray', 'stroke-dashoffset'].map(attr => path.getAttribute(attr)))
+        ])
+      };
+    }
+    return [seek(720), seek(870), seek(1000), seek(870), seek(720)];
+  });
+  assert.notDeepEqual(states[1], states[0]);
+  assert.notDeepEqual(states[2], states[1]);
+  assert.deepEqual(states[3], states[1]);
+  assert.deepEqual(states[4], states[0]);
+});
 
 const walkthroughs = [
   {

@@ -14,6 +14,28 @@
   const book = document.getElementById('concert-book');
   const cards = window.CONCERT_PAGES || [];
   const views = [...document.querySelectorAll('main figure[id^="photo-"], main #concert-book')];
+  // Chapters stack vertically. Inside a chapter side-by-side photos can have
+  // different heights, so keep their original DOM order for ties.
+  const sections = [];
+  for (const el of views) {
+    const section = el.closest('main > *');
+    if (sections.at(-1)?.section !== section) sections.push({section, items: []});
+    sections.at(-1).items.push(el);
+  }
+  function* visibleViews(top) {
+    // Use live bounds so resizing, lazy images and opening a panel need no cache invalidation.
+    let lo = 0, hi = sections.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (sections[mid].section.getBoundingClientRect().bottom < top) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < sections.length; i++) {
+      const {section, items} = sections[i];
+      if (section.getBoundingClientRect().top > innerHeight) break;
+      yield* items;
+    }
+  }
   const idOf = el => el === book ? el.dataset.currentPhotoId : el.id.slice(6);
   const targetOf = id => document.getElementById('photo-' + id) || (cards.some(c => c.id === id) ? book : null);
   const formatDay = day => {
@@ -253,7 +275,7 @@
     const readingLine = Math.min(innerHeight - 8, top + Math.min(110,(innerHeight-top)*.23));
     const anchor = document.getElementById(location.hash.slice(1));
     let best, bestDistance = Infinity;
-    for (const el of views) {
+    for (const el of visibleViews(top)) {
       const box = el.getBoundingClientRect();
       if (!box.height || box.bottom < top || box.top > innerHeight) continue;
       const distance = Math.max(box.top - readingLine, readingLine - box.bottom, 0);

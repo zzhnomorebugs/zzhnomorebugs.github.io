@@ -87,9 +87,15 @@ function setup(language = 'en') {
     trigger[callback]({ isActive: start < viewportHeight && end > 0 });
   }
 
-  // Drawing is irrelevant to this controller test. The real GSAP timeline runs
-  // its updates and completion callbacks on a deterministic animation clock.
+  // Track the two tile grids without emulating SVG layout. The real GSAP
+  // timeline runs updates and completion callbacks on a deterministic clock.
   const selection = {};
+  const grids = [];
+  selection.nodes = () => {
+    const grid = Array.from({ length: 30 * 18 }, () => new Element());
+    grids.push(grid);
+    return grid;
+  };
   for (const method of ['append', 'attr', 'data', 'join', 'select', 'selectAll', 'text']) {
     selection[method] = () => selection;
   }
@@ -110,7 +116,7 @@ function setup(language = 'en') {
 
   const play = root.querySelector('.mask-flow__play');
   return {
-    labels, play, buttons, captions, timeline,
+    labels, play, buttons, captions, timeline, grids,
     get playing() { return play.dataset.playing === 'true'; },
     get scene() { return buttons.findIndex(button => button.attributes.get('aria-current') === 'step'); },
     get mode() { return root.querySelector('[data-mask-mode]').textContent; },
@@ -133,6 +139,27 @@ function setup(language = 'en') {
     }
   };
 }
+
+test('BFN redraws changed colours only and restores each tile after a backward seek', () => {
+  const { timeline, grids: [field, overlay] } = setup();
+  const colors = grid => grid.map(cell => cell.attributes.get('fill'));
+  const initial = colors(overlay);
+  assert.ok(initial.every(Boolean));
+  let writes = 0;
+  for (const tile of [...field, ...overlay]) {
+    tile.setAttribute = function (name, value) {
+      assert.notEqual(this.attributes.get(name), value, 'unchanged tile was rewritten');
+      Element.prototype.setAttribute.call(this, name, value);
+      writes++;
+    };
+  }
+  timeline.time(1.8);
+  assert.notDeepEqual(colors(overlay), initial);
+  assert.ok(writes > 0 && writes <= overlay.length, 'only the generated field changes');
+  timeline.time(timeline.duration());
+  timeline.time(0);
+  assert.deepEqual(colors(overlay), initial);
+});
 
 test('BFN waits for a graphic and keeps playing through the second stacked graphic', () => {
   const page = setup();

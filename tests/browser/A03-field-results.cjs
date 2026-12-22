@@ -118,6 +118,9 @@ for (const lang of ['zh', 'en']) for (const width of [1440, 390]) for (const mot
     for (const root of await players.all()) {
       await center(root);
       await root.locator('.incomplete-field-colorbar').evaluate(img => img.decode());
+      // The colorbar can be cached before the first WebP frame has decoded.
+      // Until that frame is ready the poster is visible and the canvases are hidden.
+      await root.locator('canvas').first().waitFor({ state: 'visible' });
       const layout = await root.evaluate(el => {
         const [a, b] = Array.from(el.querySelectorAll('canvas'), c => c.getBoundingClientRect());
         return [el.scrollWidth <= el.clientWidth + 1, a.width > 0, Math.abs(a.width - b.width) < 1,

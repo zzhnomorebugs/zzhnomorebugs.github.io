@@ -43,6 +43,12 @@ for (const [locale, width] of [['zh', 390], ['en', 1360]]) {
     await page.locator('.demo-x1 .demo-sign').first().waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.demo-x1 .demo-sign:visible').count(), 0);
     assert.equal(await page.locator('.demo-x2 .demo-sign:visible').count(), 4);
+    const field = page.locator('[data-lab-field]');
+    const snapshot = () => field.evaluate(el => [
+      ...Array.from(el.querySelectorAll('canvas'), c => c.toDataURL()),
+      el.querySelector('[data-rmse]').textContent
+    ]);
+    const initial = await snapshot();
     for (const fraction of [5, 50, 95]) {
       await seek(page.locator('#lab-gap'), fraction);
       const counts = await page.locator('[data-lab-field] canvas').evaluateAll(list => {
@@ -57,6 +63,13 @@ for (const [locale, width] of [['zh', 390], ['en', 1360]]) {
       assert.deepEqual(counts, [fraction, 0]);
       assert.ok(Number(await page.locator('[data-rmse]').textContent()) > 0);
     }
+    await seek(page.locator('#lab-gap'), 50);
+    assert.deepEqual(await snapshot(), initial, 'revisiting a fraction restores the same solution');
+    await field.locator('button').click();
+    const moved = await snapshot();
+    assert.notEqual(moved[0], initial[0], 'moving gaps invalidates the observed field');
+    assert.notEqual(moved[1], initial[1], 'moving gaps invalidates the interpolation');
+    assert.equal(moved[2], initial[2], 'the reference stays fixed');
     await seek(page.locator('.demo-split input'), 72);
     assert.equal(await page.locator('.demo-split').evaluate(el => el.style.getPropertyValue('--split')), '72%');
   });

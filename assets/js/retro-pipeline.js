@@ -35,7 +35,9 @@
           symbol: el.querySelector("[data-rt-field-symbol]"), cleanSymbol: el.querySelector("[data-rt-denoise-symbol]"),
           label: el.querySelector("[data-rt-field-label]"), title: el.querySelector("title") };
       }),
-      edges: Array.from(svg.querySelectorAll("[data-rt-field-edge]"))
+      edges: Array.from(svg.querySelectorAll("[data-rt-field-edge]"), function (el) {
+        return { el: el, paths: el.querySelectorAll("path") };
+      })
     };
   });
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
@@ -44,8 +46,14 @@
   function draw(source, target, u) { return source === target || u < 1 - time ? source : target; }
   function caseName() { return data.cases[selectedCase][zh ? "nameZh" : "nameEn"]; }
   function mapNumber(id) { return id.charCodeAt(0) - 64; }
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
 
+  var shownSample, shownRoot;
   function markSample(index) {
+    if (shownSample === index) return;
+    shownSample = index;
     sampleButtons.forEach(function (button, i) {
       button.classList.toggle("is-selected", i === index);
       button.setAttribute("aria-pressed", String(i === index));
@@ -58,6 +66,7 @@
     });
   }
   function syncCase() {
+    shownRoot = null; // The root buttons now refer to a different pair of sites.
     figure.querySelector("[data-rt-case-name]").textContent = caseName();
     rootButtons.forEach(function (button, i) {
       var candidate = data.cases[selectedCase].roots[i];
@@ -77,6 +86,8 @@
     });
   }
   function markRoot(candidate) {
+    if (shownRoot === candidate) return;
+    shownRoot = candidate;
     rootButtons.forEach(function (button) {
       var active = button.dataset.root === candidate;
       button.classList.toggle("is-selected", active);
@@ -87,16 +98,25 @@
       circle.setAttribute("opacity", circle.dataset.rtCenter === candidate ? "1" : "0.45");
     });
   }
+  var rowTokens = Array.from(figure.querySelectorAll("[data-rt-token]"), function (el) {
+    return {el: el, id: el.dataset.rtToken, before: el.dataset.rtToken.charCodeAt(0) - 65};
+  });
+  var alignedRoot, alignedAmount;
   function alignRows(amount) {
-    var order = data.orders[root].concat(["M", "N", "O", "P", "Q", "R"]);
-    figure.querySelectorAll("[data-rt-token]").forEach(function (token) {
-      var id = token.dataset.rtToken;
-      var before = id.charCodeAt(0) - 65;
-      token.style.setProperty("--rt-slot", mix(before, order.indexOf(id), amount));
-      token.classList.toggle("is-root", id === root);
+    if (alignedRoot !== root) {
+      alignedRoot = root;
+      var order = data.orders[root].concat(["M", "N", "O", "P", "Q", "R"]);
+      rowTokens.forEach(function (token) {
+        token.after = order.indexOf(token.id);
+        token.el.classList.toggle("is-root", token.id === root);
+      });
+    } else if (alignedAmount === amount) return;
+    alignedAmount = amount;
+    rowTokens.forEach(function (token) {
+      token.el.style.setProperty("--rt-slot", mix(token.before, token.after, amount));
     });
-    figure.querySelector("[data-rt-order-state]").textContent = amount >= 0.999 ? (zh ? "重排后" : "After reordering") : amount <= 0.001 ? (zh ? "原始顺序" : "Original order") : (zh ? "正在重排" : "Reordering");
-    figure.querySelector("[data-rt-order-readout]").textContent = (amount < 0.999 ? Object.keys(data.elements) : data.orders[root]).map(mapNumber).join(" → ");
+    setText(figure.querySelector("[data-rt-order-state]"), amount >= 0.999 ? (zh ? "重排后" : "After reordering") : amount <= 0.001 ? (zh ? "原始顺序" : "Original order") : (zh ? "正在重排" : "Reordering"));
+    setText(figure.querySelector("[data-rt-order-readout]"), (amount < 0.999 ? Object.keys(data.elements) : data.orders[root]).map(mapNumber).join(" → "));
     scenes[2].classList.toggle("is-reordered", amount >= 0.999);
   }
 
@@ -104,12 +124,19 @@
   // Their random draws are independent, with no per-token time offsets.
   function renderField(name, t, collapse) {
     var field = fields[name];
+    // Redraw replaces both arrays of random draws, even if the clock is unchanged.
+    if (field.time === t && field.collapse === collapse && field.draws === nodeDraws) return;
+    var sameCollapse = field.collapse === collapse;
+    field.time = t;
+    field.collapse = collapse;
+    field.draws = nodeDraws;
     var discrete = collapse >= 0.999;
     field.svg.classList.toggle("is-discrete", discrete);
     field.svg.dataset.time = t.toFixed(6);
     field.svg.dataset.collapse = collapse.toFixed(6);
     field.nodes.forEach(function (view, i) {
       var node = data.nodes[i], changed = node.source !== node.target;
+      if (!changed && sameCollapse) return;
       var sampled = draw(node.source, node.target, nodeDraws[i]);
       var originalSource = changed ? 1 - t : 1;
       var finalSource = changed && sampled === node.target ? 0 : 1;
@@ -120,22 +147,24 @@
       view.target.setAttribute("stroke-dashoffset", -sourceWeight * circumference);
       view.source.style.opacity = String(1 - collapse);
       view.target.style.opacity = String(1 - collapse);
-      view.symbol.textContent = changed && collapse < 0.5 ? (t === 0 ? node.source : t === 1 ? node.target : "?") : sampled;
+      setText(view.symbol, changed && collapse < 0.5 ? (t === 0 ? node.source : t === 1 ? node.target : "?") : sampled);
       var distribution = changed ? "∅" + Math.round((1-t)*100) + "% " + node.target + Math.round(t*100) + "%" : node.target + " 100%";
-      view.label.textContent = discrete ? "" : distribution;
+      setText(view.label, discrete ? "" : distribution);
       view.label.style.opacity = String(1 - collapse);
       view.el.dataset.sampledToken = sampled;
       view.el.dataset.sourceProbability = originalSource.toFixed(6);
       view.el.dataset.targetProbability = (changed ? t : 0).toFixed(6);
-      view.title.textContent = (zh ? "节点 " : "Node ") + node.id + ": " + (discrete ? sampled : distribution);
+      setText(view.title, (zh ? "节点 " : "Node ") + node.id + ": " + (discrete ? sampled : distribution));
     });
     field.edges.forEach(function (view, i) {
       var edge = data.edges[i];
+      if (edge.source === edge.target && sameCollapse) return;
       var sampled = draw(edge.source, edge.target, edgeDraws[i]);
       var probability = edge.source === edge.target ? (edge.source === "none" ? 0 : 1) : (edge.source === "none" ? t : 1-t);
-      view.setAttribute("opacity", mix(probability, sampled === "none" ? 0 : 1, collapse));
-      view.dataset.sampledToken = sampled;
-      view.querySelectorAll("path").forEach(function (path) {
+      view.opacity = mix(probability, sampled === "none" ? 0 : 1, collapse);
+      view.el.setAttribute("opacity", view.opacity);
+      view.el.dataset.sampledToken = sampled;
+      view.paths.forEach(function (path) {
         if (edge.source !== edge.target && !discrete) path.setAttribute("stroke-dasharray", "5 4");
         else path.removeAttribute("stroke-dasharray");
       });
@@ -147,12 +176,22 @@
   // Keep the sampled input and random draws intact so seeking is reversible.
   function renderDenoising(denoise, clean, signal) {
     var field = fields.sample;
+    var links = field.svg.querySelector("[data-rt-denoise-links]");
+    if (field.signal !== signal || field.clean !== clean) {
+      links.setAttribute("opacity", signal > 0 ? 1-clean : 0);
+      if (field.signal !== signal) {
+        field.signal = signal;
+        links.dataset.progress = signal.toFixed(6);
+        links.dispatchEvent(new CustomEvent("retro:denoise-progress"));
+      }
+    }
+    // Prediction and the moving arrows do not modify the molecule.
+    if (field.denoise === denoise && field.clean === clean && field.denoisedDraws === nodeDraws) return;
+    field.denoise = denoise;
+    field.clean = clean;
+    field.denoisedDraws = nodeDraws;
     field.svg.dataset.denoise = denoise.toFixed(6);
     field.svg.dataset.clean = clean.toFixed(6);
-    var links = field.svg.querySelector("[data-rt-denoise-links]");
-    links.dataset.progress = signal.toFixed(6);
-    links.setAttribute("opacity", signal > 0 ? 1-clean : 0);
-    links.dispatchEvent(new CustomEvent("retro:denoise-progress"));
     var endpoint = field.svg.querySelector("[data-rt-clean-endpoint]");
     endpoint.setAttribute("opacity", clean);
     endpoint.setAttribute("aria-hidden", String(clean === 0));
@@ -163,19 +202,21 @@
       view.symbol.style.opacity = String(changed ? 1-denoise : 1);
       view.cleanSymbol.style.opacity = String(changed ? denoise : 0);
       view.el.dataset.denoisedToken = denoise >= 0.5 ? node.target : sampled;
-      if (denoise > 0) view.title.textContent = (zh ? "节点 " : "Node ") + node.id + ": " + view.el.dataset.denoisedToken;
+      if (field.collapse >= 0.999) setText(view.title, (zh ? "节点 " : "Node ") + node.id + ": " + view.el.dataset.denoisedToken);
     });
     field.edges.forEach(function (view, i) {
-      var edge = data.edges[i], sampled = view.dataset.sampledToken;
+      var edge = data.edges[i], sampled = view.el.dataset.sampledToken;
       var present = edge.target === "none" ? 0 : 1;
-      view.setAttribute("opacity", mix(Number(view.getAttribute("opacity")), present, denoise) * (1-clean));
-      view.dataset.denoisedToken = denoise >= 0.5 ? edge.target : sampled;
-      view.querySelectorAll("path").forEach(function (path) {
+      // Always interpolate from the sampled input, including on reverse seeks.
+      view.el.setAttribute("opacity", mix(view.opacity, present, denoise) * (1-clean));
+      view.el.dataset.denoisedToken = denoise >= 0.5 ? edge.target : sampled;
+      view.paths.forEach(function (path) {
         if (sampled === "none" && present && denoise > 0 && denoise < 1) {
           path.setAttribute("pathLength", "1");
           path.setAttribute("stroke-dasharray", "1 1");
           path.setAttribute("stroke-dashoffset", 1-denoise);
         } else {
+          if (field.collapse >= 0.999) path.removeAttribute("stroke-dasharray");
           path.removeAttribute("pathLength");
           path.removeAttribute("stroke-dashoffset");
         }
@@ -183,12 +224,11 @@
     });
   }
   function updateControls() {
-    play.textContent = running ? (zh ? "暂停" : "Pause") : value >= 1000 ? (zh ? "重新播放" : "Replay") : (zh ? "播放讲解" : "Play walkthrough");
+    setText(play, running ? (zh ? "暂停" : "Pause") : value >= 1000 ? (zh ? "重新播放" : "Replay") : (zh ? "播放讲解" : "Play walkthrough"));
     play.setAttribute("aria-pressed", String(running));
     prev.disabled = stage === 0;
     next.disabled = stage === sceneCount - 1;
     slider.value = Math.round(value);
-    slider.setAttribute("aria-valuetext", (stage+1) + "/" + sceneCount + " " + scenes[stage].querySelector("h4").textContent);
   }
   function render(nextValue) {
     value = Math.max(0, Math.min(1000, nextValue));
@@ -207,10 +247,12 @@
         if (index === stage) button.setAttribute("aria-current", "step");
         else button.removeAttribute("aria-current");
       });
-      figure.querySelector("[data-rt-announcement]").textContent = (stage+1) + "/" + sceneCount + " " + scenes[stage].querySelector("h4").textContent;
+      var announcement = (stage+1) + "/" + sceneCount + " " + scenes[stage].querySelector("h4").textContent;
+      figure.querySelector("[data-rt-announcement]").textContent = announcement;
+      slider.setAttribute("aria-valuetext", announcement);
+      figure.dataset.stage = stage;
     }
     var p = clamp((value-starts[stage])/(starts[stage+1]-starts[stage]));
-    figure.dataset.stage = stage;
     if (stage === 0) markSample(running && p < 0.5 ? Math.floor(p*18)%3 : selectedCase);
     if (stage === 1) markRoot(running && p < 0.5 ? data.cases[selectedCase].roots[Math.floor(p*10)%2] : root);
     if (stage === 2) alignRows(ease(clamp((p-0.08)/0.6)));

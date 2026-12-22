@@ -259,8 +259,25 @@
       if(c){var min=11*layout.width/Math.max(240,scene.clientWidth);refs.svg.querySelectorAll('text').forEach(function(node){node.setAttribute('font-size',Math.max(min,Number(node.getAttribute('font-size'))));});}
       render();
     }
-    function bead(path,node,amount){var p=path.getPointAtLength(path.getTotalLength()*clamp(amount));move(node,[p.x,p.y]);}
-    function drawArrow(path,amount){var length=path.getTotalLength();path.style.strokeDasharray=length+' '+length;path.style.strokeDashoffset=length*(1-clamp(amount));path.style.markerEnd=amount>0.97?'':'none';}
+    // The stroke and its moving bead share one length in SVG user units.
+    // A rebuild creates new paths; a seek can change either d or the reveal.
+    var arrowMetrics=new WeakMap();
+    function drawArrow(path,amount,bead){
+      var data=path.getAttribute('d'),metrics=arrowMetrics.get(path);
+      if(!metrics||metrics.data!==data){
+        metrics={data:data,length:path.getTotalLength()};
+        arrowMetrics.set(path,metrics);
+        path.style.strokeDasharray=metrics.length+' '+metrics.length;
+      }
+      if(metrics.amount===amount)return;
+      metrics.amount=amount;
+      path.style.strokeDashoffset=metrics.length*(1-clamp(amount));
+      path.style.markerEnd=amount>0.97?'':'none';
+      if(bead){
+        var p=path.getPointAtLength(metrics.length*clamp(amount));
+        move(bead,[p.x,p.y]);
+      }
+    }
     function showTrail(ref,key,fraction){
       var a=displayStates[index],b=displayStates[index+1];
       var p=key==='l'?lPoint(between(a.l,b.l,fraction)):project(normalize(between(a[key],b[key],fraction)),layout[key]);
@@ -272,6 +289,8 @@
       return p;
     }
     function orientTrails(zoom){
+      if(refs.zoom===zoom&&(zoom===0||refs.orientedAt===index))return;
+      refs.zoom=zoom;refs.orientedAt=index;
       var mRotation=rotationAt(inspectionRotations[index].m,zoom),nRotation=rotationAt(inspectionRotations[index].n,zoom);
       displayStates=zoom===0?states:states.map(function(state){return{l:state.l,m:rotateBy(state.m,mRotation),n:rotateBy(state.n,nRotation)};});
       ['n','m'].forEach(function(key){
@@ -280,23 +299,23 @@
         pointLabel(ref.startLabel,ref.points[0],-12,key==='n'?-16:-17);pointLabel(ref.endLabel,ref.points[STEPS],12,key==='n'?19:20);
       });
     }
-    function render(){
-      if(!refs.svg)return;
-      var zoom=view==='detail'?1:view==='zoom-in'?ease(viewTime/zoomInDuration):view==='zoom-out'?1-ease(viewTime/zoomOutDuration):0;
-      var localView=view==='detail'||view==='zoom-in'||view==='zoom-out';
-      var detail=Math.min(3,Math.floor(phase*4)),local=phase*4-detail;
-      // Insert the local example between tangent conversion and Shift.
-      // The three-space state stays on the selected sample until we return.
-      var timeline=timelineBounds();
-      var edgePart=drawEdge?drawEdge((frame-timeline.convert)*1000/fps-2*arrowSlot):'';
-      scene.setAttribute('aria-hidden',String(!!edgePart));
-      var amount=view==='overview'?walkPosition-index:view==='done'||view==='zoom-out'?1:detail===3&&view==='detail'?stageProgress(local,3,2):0;
-      orientTrails(zoom);
-      var lp=showTrail(refs.l,'l',amount),np=showTrail(refs.n,'n',amount),mp=showTrail(refs.m,'m',amount);
-      var a=displayStates[index],b=displayStates[index+1];
-      var mv=planeGeometry(refs.mPlane,a.m,b.m,layout.m,detail<1?0:detail===1?stageProgress(local,1,0):1);
+    function renderGeometry(zoom,localView,detail,local,amount,drawingWidth){
+      var mAmount=detail<1?0:detail===1?stageProgress(local,1,0):1;
       // The M → N connection arrives first; only then does the N tangent grow.
-      var nv=planeGeometry(refs.nPlane,a.n,b.n,layout.n,detail<2?0:detail===2?stageProgress(local,2,1):1);
+      var nAmount=detail<2?0:detail===2?stageProgress(local,2,1):1;
+      // The chart stays fixed during arrow reveals and the local edge example.
+      // Comparing poses also handles backward seeks. A responsive rebuild
+      // replaces refs and invalidates the previous pose.
+      var pose=[view,index,zoom,detail,amount,mAmount,nAmount,drawingWidth];
+      if(refs.pose&&pose.every(function(x,i){return x===refs.pose[i];}))return;
+      refs.pose=pose;
+      orientTrails(zoom);
+      var lp=showTrail(refs.l,'l',amount);
+      showTrail(refs.n,'n',amount);
+      var mp=showTrail(refs.m,'m',amount);
+      var a=displayStates[index],b=displayStates[index+1];
+      var mv=planeGeometry(refs.mPlane,a.m,b.m,layout.m,mAmount);
+      var nv=planeGeometry(refs.nPlane,a.n,b.n,layout.n,nAmount);
       opacity(refs.mPlane.group,detail>=1?1:0);opacity(refs.nPlane.group,detail>=2?1:0);
       ['n','m'].forEach(function(key){
         var center=layout[key],geometry=key==='n'?nv:mv,sphereLabels=refs[key+'Sphere'];
@@ -309,61 +328,45 @@
         var labelX=lerp(center[0],overlaps?shifted:center[0],zoom);
         sphereLabels.name.setAttribute('x',labelX);sphereLabels.description.setAttribute('x',labelX);
       });
-      var ms=refs.m.points[index],ns=refs.n.points[index],ls=refs.l.points[index],lt=refs.l.points[index+1],model=refs.model;
+      var ns=refs.n.points[index],ls=refs.l.points[index],lt=refs.l.points[index+1],model=refs.model;
       if(localView){
         refs.l.currentLabel.setAttribute('text-anchor','middle');pointLabel(refs.l.currentLabel,ls,0,-18);
         refs.l.targetLabel.setAttribute('text-anchor','middle');pointLabel(refs.l.targetLabel,lt,0,28);
       }
       refs.inputArrow.setAttribute('d','M'+(model[0]+82)+' '+model[1]+' C'+(layout.m[0]+layout.r+12)+' '+model[1]+' '+mv.approach.join(' ')+' '+mv.shaft.join(' '));
-      // Finish the orange prediction before drawing its blue annotation.
-      var predictionAmount=detail<1?0:detail===1?stageProgress(local,1,1):1;
-      drawArrow(refs.inputArrow,predictionAmount);
-      opacity(refs.input,detail<=1?1:0.28);opacity(refs.inputArrow,predictionAmount>0?1:0);
+      opacity(refs.input,detail<=1?1:0.28);
       refs.convertArrow.setAttribute('d',layout.c?
         'M'+mv.tip.join(' ')+' C414 585 414 300 '+ns.join(' '):
         'M'+mv.tip.join(' ')+' C900 138 680 138 '+ns.join(' '));
-      var convertAmount=detail<2?0:detail===2?stageProgress(local,2,0):1;
-      drawArrow(refs.convertArrow,convertAmount);bead(refs.convertArrow,refs.convertBead,convertAmount);opacity(refs.convert,detail>=2?1:0);opacity(refs.convertBead,detail===2&&convertAmount<1?1:0);
-      refs.convertArrow.setAttribute('data-conversion-progress',convertAmount.toFixed(4));
+      opacity(refs.convert,detail>=2?1:0);
       refs.shiftArrow.setAttribute('d',layout.c?
         'M'+nv.tip.join(' ')+' C400 145 170 130 '+ls.join(' '):
         'M'+nv.tip.join(' ')+' C595 128 245 128 '+ls.join(' '));
-      var shiftAmount=detail===3?stageProgress(local,3,0):1;
-      drawArrow(refs.shiftArrow,shiftAmount);pointLabel(refs.shiftLabel,layout.c?[345,110]:[355,88],0,0);
-      // Draw the coordinate update after N → L; move C_s only once it is complete.
-      var coordinateAmount=detail===3?stageProgress(local,3,1):0;
-      line(refs.lUpdate,ls,lt);drawArrow(refs.lUpdate,coordinateAmount);opacity(refs.lUpdate,detail===3&&coordinateAmount>0?1:0);
-      refs.lUpdate.setAttribute('data-shift-progress',shiftAmount.toFixed(4));
+      pointLabel(refs.shiftLabel,layout.c?[345,110]:[355,88],0,0);
+      line(refs.lUpdate,ls,lt);
       opacity(refs.shift,detail===3?1:0);
       refs.recomputeArrow.setAttribute('d',layout.c?
         'M'+lp.join(' ')+' C8 '+lp[1]+' 8 10 80 10 L410 10 Q446 10 446 60 L446 '+(mp[1]+60)+' Q446 '+(mp[1]+95)+' '+mp.join(' '):
         'M'+lp.join(' ')+' C18 '+lp[1]+' 18 18 170 18 L950 18 Q1040 18 1040 100 L1040 '+(mp[1]+60)+' Q1040 '+(mp[1]+95)+' '+mp.join(' '));
-      var recomputeAmount=detail===3?stageProgress(local,3,3):0;
-      drawArrow(refs.recomputeArrow,recomputeAmount);
-      opacity(refs.recompute,detail===3&&recomputeAmount>0?0.85:0);bead(refs.recomputeArrow,refs.recomputeBead,recomputeAmount);opacity(refs.recomputeBead,detail===3&&recomputeAmount>0&&recomputeAmount<1?1:0);
       // A single camera and the same three state points carry the transition.
       // Only the local mapping layers fade in; the trajectory never restarts.
       var scale=lerp(layout.c?0.88:0.79,1,zoom);
       refs.world.setAttribute('transform','translate('+((1-scale)*layout.width/2)+' '+((1-scale)*layout.height*0.46)+') scale('+scale+')');
       // Keep the page's MathJax formula aligned with the SVG camera on resize.
-      var drawingWidth=refs.svg.clientWidth||scene.clientWidth;
       if(formula){
         formula.style.left=((1-scale)*50+scale*(layout.c?230:654)/layout.width*100)+'%';
         formula.style.top=((1-scale)*46+scale*(layout.c?533:470)/layout.height*100)+'%';
         formula.style.fontSize=Math.max(layout.c?14:0,20*drawingWidth/layout.width)+'px';
         formula.style.transform='translate(-50%, -50%) scale('+scale+')';
         formula.style.opacity=String((detail>=2?1:0)*ease(zoom));
-        formula.setAttribute('aria-hidden',String(!!edgePart||!localView||detail<2));
       }
       if(recomputeFormula){
         recomputeFormula.style.left=((1-scale)*50+scale*(layout.c?244:475)/layout.width*100)+'%';
         recomputeFormula.style.top=((1-scale)*46+scale*(layout.c?66:73)/layout.height*100)+'%';
         recomputeFormula.style.fontSize=Math.max(layout.c?17:0,23*drawingWidth/layout.width)+'px';
         recomputeFormula.style.transform='translate(-50%, -50%) scale('+scale+')';
-        recomputeFormula.style.opacity=String((detail===3&&recomputeAmount>0?0.85:0)*ease(zoom));
-        recomputeFormula.setAttribute('aria-hidden',String(!localView||detail!==3||recomputeAmount<=0));
       }
-      [refs.input,refs.mPlane.group,refs.nPlane.group,refs.convert,refs.shift,refs.recompute].forEach(function(node){opacity(node,Number(node.getAttribute('opacity'))*ease(zoom));});
+      [refs.input,refs.mPlane.group,refs.nPlane.group,refs.convert,refs.shift].forEach(function(node){opacity(node,Number(node.getAttribute('opacity'))*ease(zoom));});
       var focusing=view==='focus'||view==='zoom-in';
       ['l','n','m'].forEach(function(key){
         var ref=refs[key],p=ref.points[index],q=ref.points[index+1];
@@ -375,6 +378,43 @@
         if(!localView){opacity(ref.currentLabel,0);opacity(ref.targetLabel,0);opacity(ref.target,0);}
         opacity(ref.startLabel,1-zoom);opacity(ref.endLabel,1-zoom);
       });
+    }
+    function render(){
+      if(!refs.svg)return;
+      var drawingWidth=refs.svg.clientWidth||scene.clientWidth;
+      var zoom=view==='detail'?1:view==='zoom-in'?ease(viewTime/zoomInDuration):view==='zoom-out'?1-ease(viewTime/zoomOutDuration):0;
+      var localView=view==='detail'||view==='zoom-in'||view==='zoom-out';
+      var detail=Math.min(3,Math.floor(phase*4)),local=phase*4-detail;
+      var timeline=timelineBounds();
+      var amount=view==='overview'?walkPosition-index:view==='done'||view==='zoom-out'?1:detail===3&&view==='detail'?stageProgress(local,3,2):0;
+      renderGeometry(zoom,localView,detail,local,amount,drawingWidth);
+
+      // Finish the orange prediction before drawing its blue annotation.
+      var predictionAmount=detail<1?0:detail===1?stageProgress(local,1,1):1;
+      drawArrow(refs.inputArrow,predictionAmount);
+      opacity(refs.inputArrow,predictionAmount>0?1:0);
+      var convertAmount=detail<2?0:detail===2?stageProgress(local,2,0):1;
+      drawArrow(refs.convertArrow,convertAmount,refs.convertBead);
+      opacity(refs.convertBead,detail===2&&convertAmount<1?1:0);
+      refs.convertArrow.setAttribute('data-conversion-progress',convertAmount.toFixed(4));
+      var shiftAmount=detail===3?stageProgress(local,3,0):1;
+      drawArrow(refs.shiftArrow,shiftAmount);
+      // Draw the coordinate update after N → L; move C_s only once it is complete.
+      var coordinateAmount=detail===3?stageProgress(local,3,1):0;
+      drawArrow(refs.lUpdate,coordinateAmount);opacity(refs.lUpdate,detail===3&&coordinateAmount>0?1:0);
+      refs.lUpdate.setAttribute('data-shift-progress',shiftAmount.toFixed(4));
+      var recomputeAmount=detail===3?stageProgress(local,3,3):0;
+      var recomputeOpacity=(detail===3&&recomputeAmount>0?0.85:0)*ease(zoom);
+      drawArrow(refs.recomputeArrow,recomputeAmount,refs.recomputeBead);
+      opacity(refs.recompute,recomputeOpacity);opacity(refs.recomputeBead,detail===3&&recomputeAmount>0&&recomputeAmount<1?1:0);
+
+      var edgePart=drawEdge?drawEdge((frame-timeline.convert)*1000/fps-2*arrowSlot):'';
+      scene.setAttribute('aria-hidden',String(!!edgePart));
+      if(formula)formula.setAttribute('aria-hidden',String(!!edgePart||!localView||detail<2));
+      if(recomputeFormula){
+        recomputeFormula.style.opacity=String(recomputeOpacity);
+        recomputeFormula.setAttribute('aria-hidden',String(!localView||detail!==3||recomputeAmount<=0));
+      }
       var finished=view==='done';
       var progress=finished?STEPS:index+amount;
       var frameUnit=root.dataset.language==='en'?' frames':' 帧';
@@ -384,10 +424,10 @@
       counter.title=(frame/fps).toFixed(1)+' / '+(timeline.total/fps).toFixed(1)+' s';
       root.dataset.mappingView=view;root.dataset.mappingStage=String(detail);root.dataset.mappingSample=String(index);root.dataset.mappingPhase=phase.toFixed(4);root.dataset.mappingZoom=zoom.toFixed(4);root.dataset.mappingPosition=progress.toFixed(4);
       root.dataset.mappingFrame=String(frame);root.dataset.mappingFrames=String(timeline.total);
-      root.querySelectorAll('[data-mapping-equations]').forEach(function(panel){panel.setAttribute('aria-hidden',String((panel.dataset.mappingEquations==='detail')!==localView));});
       var announcement=view+':'+(localView?detail:'')+':'+inspected+':'+edgePart;
       if(announcement!==announced){
         announced=announcement;
+        root.querySelectorAll('[data-mapping-equations]').forEach(function(panel){panel.setAttribute('aria-hidden',String((panel.dataset.mappingEquations==='detail')!==localView));});
         var key=view==='done'?'done':view==='focus'?'focus':view==='zoom-in'||view==='detail'?'detail':view==='zoom-out'?'returning':inspected?'resumed':'overview';
         var title=root.querySelector('[data-mapping-view-title]'),caption=root.querySelector('[data-mapping-view-caption]');
         if(title)title.textContent=story[edgePart||key];
@@ -399,10 +439,14 @@
       }
     }
     function buttons(){
-      play.textContent=playing?story.pause:view==='done'?story.replay:autoplayStarted||frame>0?story.resume:story.play;
+      var playLabel=playing?story.pause:view==='done'?story.replay:autoplayStarted||frame>0?story.resume:story.play;
       var inspecting=view!=='overview'&&view!=='done';
-      slow.textContent=inspecting?story.inspecting:story.inspect;slow.disabled=inspecting;
-      play.setAttribute('aria-pressed',String(playing));slow.removeAttribute('aria-pressed');
+      var slowLabel=inspecting?story.inspecting:story.inspect;
+      if(play.textContent!==playLabel)play.textContent=playLabel;
+      if(slow.textContent!==slowLabel)slow.textContent=slowLabel;
+      if(slow.disabled!==inspecting)slow.disabled=inspecting;
+      if(play.getAttribute('aria-pressed')!==String(playing))play.setAttribute('aria-pressed',String(playing));
+      slow.removeAttribute('aria-pressed');
     }
     // All visible state is a pure function of the film frame and selected
     // inspection step. Playback and seeking therefore traverse identical
@@ -443,7 +487,9 @@
       // Keep the completed trajectory visible before replaying the full story.
       // The dwell shares the playhead, so leaving the viewport pauses it too.
       playhead=Math.min(end+frames(loopPauseDuration),playhead+delta*fps/1000);
-      applyFrame(Math.floor(playhead+1e-7));
+      // A high-refresh display can present the same 60 fps frame twice.
+      var nextFrame=Math.min(end,Math.floor(playhead+1e-7));
+      if(nextFrame!==frame)applyFrame(nextFrame);
       if(view==='done'&&playhead>=end+frames(loopPauseDuration)){
         inspectAt=8;playhead=0;applyFrame(0);
       }

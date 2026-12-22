@@ -6,8 +6,11 @@
     const slider = panel.querySelector("input");
     const canvases = panel.querySelectorAll("canvas");
     const rank = Array.from({ length: 100 }, (_, i) => i);
+    // At most 19 slider positions share the same ordering of missing blocks.
+    const results = new Map();
     // Share one mask ordering across slider positions. Adding gaps never reveals an old gap.
     function shuffle() {
+      results.clear();
       for (let i = rank.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [rank[i], rank[j]] = [rank[j], rank[i]];
@@ -19,9 +22,8 @@
       return .51 * Math.sin(a + .48 * b) + .33 * Math.cos(b - .35 * a) + .16 * Math.sin(3 * a - b);
     });
 
-    function paint(canvas, values) {
-      const ctx = canvas.getContext("2d");
-      const pixels = ctx.createImageData(side, side);
+    function colors(values) {
+      const pixels = new ImageData(side, side);
       const neutral = [252, 249, 238], blue = [33, 92, 170], red = [192, 63, 39];
       const gap = [193, 200, 206, 255];
       values.forEach((v, i) => {
@@ -32,45 +34,67 @@
         }
         pixels.data[4 * i + 3] = 255;
       });
-      ctx.putImageData(pixels, 0, 0);
+      return pixels;
+    }
+
+    // A zero border removes four boundary tests per point per sweep.
+    // Divide by the actual number of in-domain neighbors, including at corners.
+    const stride = side + 2;
+    const grid = new Float64Array(stride * stride);
+    const degree = new Uint8Array(grid.length);
+    const hidden = new Uint16Array(count);
+    for (let y = 1; y <= side; y++) {
+      for (let x = 1; x <= side; x++) {
+        degree[y * stride + x] = 4 - (x === 1 || x === side) - (y === 1 || y === side);
+      }
+    }
+    function solve(fraction) {
+      const estimate = reference.slice();
+      let n = 0;
+      for (let i = 0; i < count; i++) {
+        const x = i % side, y = Math.floor(i / side);
+        const k = (y + 1) * stride + x + 1;
+        const tile = Math.floor(y / block) * (side / block) + Math.floor(x / block);
+        if (rank[tile] < fraction) {
+          estimate[i] = NaN;
+          hidden[n++] = k;
+          grid[k] = 0;
+        } else grid[k] = reference[i];
+      }
+      const observed = colors(estimate);
+      // Keep row-major SOR order, fixed observations and the original tolerance.
+      for (let sweep = 0; sweep < 500; sweep++) {
+        let change = 0;
+        for (let j = 0; j < n; j++) {
+          const k = hidden[j];
+          const sum = grid[k - 1] + grid[k + 1] + grid[k - stride] + grid[k + stride];
+          const delta = (degree[k] === 4 ? sum * 0.25 : sum / degree[k]) - grid[k];
+          change = Math.max(change, Math.abs(delta));
+          grid[k] += 1.85 * delta;
+        }
+        if (change < 1e-5) break;
+      }
+      let error = 0;
+      for (let j = 0; j < n; j++) {
+        const k = hidden[j];
+        const i = (Math.floor(k / stride) - 1) * side + k % stride - 1;
+        estimate[i] = grid[k];
+        error += (estimate[i] - reference[i]) ** 2;
+      }
+      return { observed, result: colors(estimate), rmse: Math.sqrt(error / n).toFixed(3) };
     }
 
     function render() {
       const fraction = Number(slider.value);
+      if (!results.has(fraction)) results.set(fraction, solve(fraction));
+      const { observed, result, rmse } = results.get(fraction);
       panel.querySelector('output[for="lab-gap"]').textContent = fraction + "%";
-      const estimate = reference.slice(), hidden = [];
-      for (let i = 0; i < count; i++) {
-        const tile = Math.floor(i / (side * block)) * 10 + Math.floor((i % side) / block);
-        if (rank[tile] < fraction) {
-          estimate[i] = NaN;
-          hidden.push(i);
-        }
-      }
-      paint(canvases[0], estimate);
-      // Solve the discrete Laplace equation with fixed observations. No target values
-      // enter the relaxation. At the boundary only in-domain neighbors contribute.
-      for (const i of hidden) estimate[i] = 0;
-      for (let sweep = 0; sweep < 500; sweep++) {
-        let change = 0;
-        for (const i of hidden) {
-          const x = i % side;
-          let sum = 0, n = 0;
-          if (x > 0) { sum += estimate[i - 1]; n++; }
-          if (x < side - 1) { sum += estimate[i + 1]; n++; }
-          if (i >= side) { sum += estimate[i - side]; n++; }
-          if (i < count - side) { sum += estimate[i + side]; n++; }
-          const delta = sum / n - estimate[i];
-          change = Math.max(change, Math.abs(delta));
-          estimate[i] += 1.85 * delta;
-        }
-        if (change < 1e-5) break;
-      }
-      paint(canvases[1], estimate);
-      const error = hidden.reduce((acc, i) => acc + (estimate[i] - reference[i]) ** 2, 0);
-      panel.querySelector("[data-rmse]").textContent = Math.sqrt(error / hidden.length).toFixed(3);
+      canvases[0].getContext("2d").putImageData(observed, 0, 0);
+      canvases[1].getContext("2d").putImageData(result, 0, 0);
+      panel.querySelector("[data-rmse]").textContent = rmse;
     }
 
-    paint(canvases[2], reference);
+    canvases[2].getContext("2d").putImageData(colors(reference), 0, 0);
     shuffle();
     render();
     panel.hidden = false;

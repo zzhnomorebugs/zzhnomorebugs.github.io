@@ -9,6 +9,30 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
+test('timeline builds views on demand and applies the current topic on return', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(new URL('timeline/?view=vertical', baseUrl).href);
+  const journey = page.locator('.journey-card');
+  const gantt = page.locator('.gantt-project');
+  const all = await page.locator('.vertical-project').count();
+  assert.ok(all > 0);
+  assert.equal(await journey.count(), 0);
+  assert.equal(await gantt.count(), 0);
+  const change = view => page.locator(`[data-view="${view}"]`).click();
+  const ids = cards => cards.evaluateAll(items => items.map(c => c.dataset.project).sort());
+  await change('journey');
+  assert.equal(await journey.count(), all);
+  await change('gantt');
+  await page.locator('[data-topic="0"]').click();
+  const filtered = await ids(gantt);
+  assert.ok(filtered.length > 0 && filtered.length < all);
+  await change('journey');
+  assert.deepEqual(await ids(journey), filtered);
+  await change('vertical');
+  assert.deepEqual(await ids(page.locator('.vertical-project')), filtered);
+});
+
 async function sampleMotion(card, reverseAtWidth) {
   const toggle = card.querySelector('.vertical-project__toggle');
   const details = card.querySelector('.vertical-project__details');

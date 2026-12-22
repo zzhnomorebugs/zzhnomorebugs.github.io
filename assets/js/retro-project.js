@@ -10,9 +10,12 @@
   if (!chapters.length) return;
 
   var scheduled = false;
+  var activeChapter = -1;
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function setOutline(index) {
+    if (index === activeChapter) return;
+    activeChapter = index;
     outline.forEach(function (link) {
       if (link.getAttribute("href") === "#" + chapters[index].id) {
         link.setAttribute("aria-current", "location");
@@ -23,11 +26,15 @@
   }
 
   function readingChapter() {
-    var index = 0;
-    chapters.forEach(function (chapter, i) {
-      if (chapter.getBoundingClientRect().top <= 170) index = i;
-    });
-    return index;
+    // Chapters are stacked in reading order. Read live positions so images
+    // and typesetting can change the page height without invalidating offsets.
+    var lo = 0, hi = chapters.length;
+    while (lo + 1 < hi) {
+      var mid = Math.floor((lo + hi) / 2);
+      if (chapters[mid].getBoundingClientRect().top <= 170) lo = mid;
+      else hi = mid;
+    }
+    return lo;
   }
 
   window.addEventListener("scroll", function () {

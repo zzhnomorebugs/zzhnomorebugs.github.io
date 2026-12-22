@@ -32,6 +32,29 @@ test('A01 averages only the patches covering each corner, edge and interior cell
   }
 });
 
+test('A01 preserves the direct distance weights at every patch offset', () => {
+  const edge = v => v % stride === 0 || v % stride === stride - 1;
+  const context = membership.map((_, i) => {
+    const x = i % size, y = Math.floor(i / size);
+    return edge(x) && edge(y) ? { noisy: (x + 3 * y) / 256 } : null;
+  });
+  const { votes } = reconstruct(context);
+  for (const { id } of windows) {
+    const cells = membership.flatMap((ids, i) => ids.includes(id) ? [i] : []);
+    const samples = cells.filter(i => context[i]);
+    for (const i of cells) {
+      let sum = 0, norm = 0;
+      for (const j of samples) {
+        const dx = i % size - j % size, dy = Math.floor(i / size) - Math.floor(j / size);
+        const weight = 1 / (36 + dx ** 2 + dy ** 2);
+        sum += context[j].noisy * weight;
+        norm += weight;
+      }
+      assert.equal(votes[i].find(v => v.id === id).value, Math.round(100 * (sum / norm)) / 100);
+    }
+  }
+});
+
 test('A01 compares only visible noisy values and uses four neighbors without row wrap', () => {
   for (const { context, prior, discrepancy, boundary } of [full, reduced]) {
     context.forEach((m, i) => {

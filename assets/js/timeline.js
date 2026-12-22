@@ -108,10 +108,14 @@
   }
   function renderJourney(list) {
     journeyContent.replaceChildren();
-    const years = [...new Set(list.map(p => Math.floor(p.endIndex / 12)))];
-    years.forEach(year => {
-      const matches = list.filter(p => Math.floor(p.endIndex / 12) === year)
-        .sort((a, b) => a.lane - b.lane);
+    const years = new Map();
+    list.forEach(project => {
+      const year = Math.floor(project.endIndex / 12);
+      if (!years.has(year)) years.set(year, []);
+      years.get(year).push(project);
+    });
+    years.forEach((matches, year) => {
+      matches.sort((a, b) => a.lane - b.lane);
       const section = node('section', 'journey-year');
       section.setAttribute('aria-labelledby', 'journey-year-' + year);
       const label = node('div', 'journey-year__label');
@@ -434,11 +438,13 @@
   function drawVerticalTrack({groups}, restingX) {
     groups.forEach((group, i) => {
       // Leave space for the branch above each card's current marker.
-      const firstPort = Math.min(...group.frames.map(frame => frame.portY));
+      let firstPort = Infinity, exitRoom = Infinity;
+      for (const frame of group.frames) {
+        firstPort = Math.min(firstPort, frame.portY);
+        exitRoom = Math.min(exitRoom, group.bottom - frame.bottomY + frame.portY - frame.topY - 4);
+      }
       const entryRoom = Math.max(0, firstPort - group.top - 4);
       group.straightTop = group.top + Math.min(72, group.slots > 1 ? entryRoom / 2 : entryRoom);
-      const exitRoom = Math.min(...group.frames.map(frame =>
-        group.bottom - frame.bottomY + frame.portY - frame.topY - 4));
       group.straightBottom = group.bottom - Math.min(72, Math.max(0, exitRoom));
       if (group.slots === 1) group.axis = group.frames[0].center;
       else {
@@ -465,10 +471,12 @@
     });
   }
 
+  let verticalScale;
   function renderVertical(list) {
     const lanes = columns.map((column, index) => ({column, index}))
       .filter(lane => topic === 'all' || String(lane.index) === topic);
-    const time = verticalTimeScale();
+    // The scale uses all projects, independent of the active topic.
+    const time = verticalScale || (verticalScale = verticalTimeScale());
     const chart = node('div', 'vertical-chart');
     chart.style.setProperty('--lanes', lanes.length);
     chart.style.setProperty('--plot-height', time.height + 'px');
@@ -803,14 +811,25 @@
       link.href = target.href;
     });
   }
+  const renderedTopic = new Map();
   function update() {
     const list = projects.filter(p => topic === 'all' || String(p.lane) === topic);
-    renderJourney(list);
-    renderGantt(list);
     journey.hidden = view !== 'journey';
     gantt.hidden = view !== 'gantt';
     vertical.hidden = view !== 'vertical';
-    if (view === 'vertical') renderVertical(list);
+    // Only the visible chart needs to be built. The vertical layout also
+    // depends on the viewport, so measure it anew when returning to it.
+    if (view === 'vertical') {
+      renderVertical(list);
+    } else {
+      if (verticalLayout) cancelAnimationFrame(verticalLayout.animation);
+      verticalSize?.disconnect();
+      if (renderedTopic.get(view) !== topic) {
+        if (view === 'journey') renderJourney(list);
+        else renderGantt(list);
+        renderedTopic.set(view, topic);
+      }
+    }
     // Open the scrollable chart at the most recent months on narrow screens.
     if (view === 'gantt') ganttScroll.scrollLeft = ganttScroll.scrollWidth - ganttScroll.clientWidth;
     root.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));

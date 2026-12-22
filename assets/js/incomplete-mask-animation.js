@@ -162,7 +162,8 @@
         .attr("width", 1.18).attr("height", 2.18).attr("fill", "none")
         .attr("stroke", width > 0.2 ? "var(--retro-paper)" : "var(--retro-ink)").attr("stroke-width", width);
     }
-    return { tiles, stripes, border, pins, box, hatch: "url(#mask-hatch-" + side + ")",
+    return { tiles, tileNodes: tiles.nodes(), fills: [], split: false,
+      stripes, border, pins, box, hatch: "url(#mask-hatch-" + side + ")",
       title: find('[data-side-title="' + side + '"]'), svgTitle: svg.select("title"),
       step: find('[data-side-step="' + side + '"]'), readout: find("#mask-" + side + "-stats") };
   });
@@ -233,7 +234,10 @@
       v.readout.textContent = f.split ? format("split", stats) :
         f.decoded[k] ? format(comparison ? "match" : "result", stats) :
         f.values[k] ? "" : k ? anchorCount : fieldCount;
-      v.tiles.attr("data-role", i => f.split && observed[i] ? (result[i] ? "context" : "query") : null);
+      if (v.split !== Boolean(f.split)) {
+        v.split = Boolean(f.split);
+        v.tiles.attr("data-role", i => v.split && observed[i] ? (result[i] ? "context" : "query") : null);
+      }
     });
   }
   function fill(f, k, i) {
@@ -250,15 +254,22 @@
     const left = a.values[k], right = b.values[k];
     const selected = results[b.scene >= 3 ? k : 0].result;
     const value = i => mix(left[i], right[i], t);
-    v.tiles.attr("fill", i => {
-      if (left && right) return ramp[Math.round(value(i) * 255)];
-      if (hatch > 0 && !observed[i] && selected[i]) return v.hatch;
-      return color(fill(a, k, i), fill(b, k, i), t);
-    });
+    // Diff the rendered colours, not the probabilities. Nearby values often
+    // share a ramp entry, especially when only one of the maps is changing.
+    for (let i = 0; i < v.tileNodes.length; i++) {
+      const next = left && right ? ramp[Math.round(value(i) * 255)] :
+        hatch > 0 && !observed[i] && selected[i] ? v.hatch : color(fill(a, k, i), fill(b, k, i), t);
+      if (next === v.fills[i]) continue;
+      v.fills[i] = next;
+      v.tileNodes[i].setAttribute("fill", next);
+    }
     v.border.attr("opacity", mix(a.boundary[k] - a.split, b.boundary[k] - b.split, t));
     v.box.attr("opacity", mix(a.focus, b.focus, t));
     const dots = mix(a.dots[k], b.dots[k], t);
-    v.pins.attr("r", i => 0.34 * clamp(2 * dots - ((i * 137) % cells.length) / cells.length));
+    if (dots !== v.dots) {
+      v.dots = dots;
+      v.pins.attr("r", i => 0.34 * clamp(2 * dots - ((i * 137) % cells.length) / cells.length));
+    }
     if (b.scene === 3 && right && !b.decoded[k]) {
       const read = i => (left ? value(i) : right[i]).toFixed(3);
       v.readout.textContent = labels.top + " " + read(focus - cols) + "　·　" + labels.bottom + " " + read(focus);

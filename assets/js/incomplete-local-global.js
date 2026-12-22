@@ -43,21 +43,34 @@
       .filter(j => j >= 0 && j < size * size);
   }
 
+  // Within a patch, each coordinate difference is in [1-width, width-1].
+  // Tabulate the same double-precision weights once, indexed by displacement.
+  const span = 2 * width - 1;
+  const center = (width - 1) * (span + 1);
+  const kernel = Float64Array.from({ length: span * span }, (_, i) => {
+    const dx = i % span - (width - 1), dy = Math.floor(i / span) - (width - 1);
+    return 1 / (36 + dx ** 2 + dy ** 2);
+  });
+
   function reconstruct(context) {
     const votes = context.map(() => []);
     // A shared distance-weighted interpolator stands in for the frozen predictor.
     // Round each prediction before averaging so the on-screen arithmetic is exact.
     for (const w of windows) {
-      const samples = [];
+      const samples = [], offsets = [];
       context.forEach((m, i) => {
-        if (m && covers(w, i)) samples.push([i % size, Math.floor(i / size), m.noisy]);
+        if (m && covers(w, i)) {
+          offsets.push(center - i % size - Math.floor(i / size) * span);
+          samples.push(m.noisy);
+        }
       });
       for (let y = w.y; y < w.y + width; y++) {
         for (let x = w.x; x < w.x + width; x++) {
           let total = 0, norm = 0;
-          for (const [u, v, z] of samples) {
-            const weight = 1 / (36 + (x - u) ** 2 + (y - v) ** 2);
-            total += z * weight;
+          const base = x + y * span;
+          for (let j = 0; j < samples.length; j++) {
+            const weight = kernel[base + offsets[j]];
+            total += samples[j] * weight;
             norm += weight;
           }
           votes[point(x, y)].push({ id: w.id, value: norm ? round(total / norm) : 0 });
@@ -119,35 +132,40 @@
   }
 
   // Rasterize the static grids once. Only the focus, paths and labels move.
-  const blank = "#e9eef0";
+  const rgb = hex => [hex >> 16, (hex >> 8) & 255, hex & 255, 255];
+  const blank = rgb(0xe9eef0), measured = rgb(0x235359), erased = rgb(0xcb6129);
+  const coverage = { 1: rgb(0xe4f2ee), 2: rgb(0xa2d5ca), 4: rgb(0x086e6e) };
   function shade(value, warm = false) {
     const start = warm ? [255, 241, 219] : [184, 230, 218];
     const end = warm ? [162, 55, 12] : [0, 73, 85];
-    return "rgb(" + start.map((v, i) => Math.round(mix(v, end[i], clamp(value)))).join(",") + ")";
+    const channel = i => Math.round(mix(start[i], end[i], clamp(value)));
+    return [channel(0), channel(1), channel(2), 255];
   }
   const colors = full.context.map(m => m ? shade(m.noisy + 0.08) : blank);
   const maps = {
     context: colors,
-    mask: full.context.map(m => m ? "#235359" : blank),
+    mask: full.context.map(m => m ? measured : blank),
     prior: full.prior.map(v => shade(v)),
-    count: full.count.map(n => ({ 1: "#e4f2ee", 2: "#a2d5ca", 4: "#086e6e" })[n]),
+    count: full.count.map(n => coverage[n]),
     discrepancy: full.discrepancy.map(v => v ? shade(v * 6, true) : blank),
     boundary: full.boundary.map(v => v ? shade(v * 6, true) : blank),
     prediction: full.prediction.map(v => shade(v)),
     output: full.output.map(v => shade(v)),
     kept: reduced.context.map((m, i) => m ? colors[i] : blank),
-    removed: removed.map(v => v ? "#cb6129" : "transparent")
+    removed: removed.map(v => v ? erased : null)
   };
   function paint(canvas, palette, x = 0, y = 0, side = size) {
     canvas.width = canvas.height = side;
     canvas.setAttribute("aria-hidden", "true");
     const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(side, side);
     for (let r = 0; r < side; r++) {
       for (let c = 0; c < side; c++) {
-        ctx.fillStyle = palette[point(x + c, y + r)];
-        ctx.fillRect(c, r, 1, 1);
+        const rgba = palette[point(x + c, y + r)];
+        if (rgba) image.data.set(rgba, (r * side + c) * 4);
       }
     }
+    ctx.putImageData(image, 0, 0);
   }
   all("[data-map]").forEach(c => paint(c, maps[c.dataset.map]));
   all("[data-number]").forEach(el => {
