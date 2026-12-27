@@ -7,6 +7,14 @@
     {% endif %}
     <li>
       <a href="#publication-{{ paper.title | slugify }}" class="publications-nav__link" title="{{ paper.title | escape }}">
+        {% if paper.image %}
+          {% assign figure_url = paper.image %}
+          {% unless figure_url contains '://' %}
+            {% assign figure_url = figure_url | prepend: '/images/' | prepend: base_path %}
+          {% endunless %}
+          {% assign crop = site.data.publication_thumbnails[paper.slug] | default: 'center / contain' %}
+          <span class="publications-nav__thumb" aria-hidden="true" style="background-image: url('{{ figure_url | escape }}'); --crop: {{ crop | escape }}"></span>
+        {% endif %}
         {{ label | escape }}
       </a>
     </li>

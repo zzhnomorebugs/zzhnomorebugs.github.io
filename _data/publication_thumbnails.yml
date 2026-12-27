@@ -1,0 +1,14 @@
+# CSS background-position / background-size for the 3:2 window on each paper's
+# original figure. Papers without an entry show the whole figure.
+se3-diffusion: "79% 12% / 402%"
+retro-order: "24.2% 10.6% / 685%"
+incomplet-data: "89.4% 55.8% / 634%"
+tempo: "4.7% 4.1% / 410%"
+generating-under-prior: "96.4% 61.7% / 438%"
+learning-to-decouple: "94.9% 67.9% / 1194%"
+global-local-field-reconstruction: "71.6% 48.8% / 1441%"
+differentiable-lc: "25.6% 38.3% / 789%"
+amix-2: "4.7% 27% / 410%"
+ocean-imputation-mask: "11.8% 66.6% / 1306%"
+physics-mediated-diffusion: "39.3% 8.8% / 504%"
+shifting-score: "16% 37.8% / 565%"

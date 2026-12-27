@@ -395,7 +395,13 @@
   }
 }
 
+$publication-thumb-width: 45px;
+$publication-thumb-gap: 10px;
+
 .publications-page {
+  // Use the archive's existing right padding so the paper text keeps its width.
+  $thumb-space: $publication-thumb-width + $publication-thumb-gap;
+
   @include breakpoint($large) {
     display: flex;
     gap: 24px;
@@ -404,6 +410,16 @@
   &__content {
     flex: 1;
     min-width: 0;
+
+    > .list__item {
+      @include breakpoint($large) {
+        padding-right: $right-sidebar-width - $thumb-space;
+      }
+
+      @include breakpoint($x-large) {
+        padding-right: $right-sidebar-width-wide - $thumb-space;
+      }
+    }
   }
 
   &__nav {
@@ -416,7 +432,7 @@
 
     @include breakpoint($large) {
       order: 1;
-      width: 232px;
+      width: 232px + $thumb-space;
       flex-shrink: 0;
       margin: 0;
       padding: 0;
@@ -496,11 +512,10 @@
   }
 
   &__category + &__category {
-    margin-top: 1rem;
+    margin-top: 0.7rem;
   }
 
   a {
-    display: block;
     line-height: 1.4;
     overflow-wrap: anywhere;
     transition: color 0.15s ease;
@@ -520,6 +535,7 @@
   }
 
   &__category-title {
+    display: block;
     padding: 0.25rem 0 0.4rem;
     color: var(--global-text-color);
     font-size: 0.95rem;
@@ -530,14 +546,25 @@
     }
   }
 
+  &__thumb {
+    flex: 0 0 $publication-thumb-width;
+    aspect-ratio: 3 / 2;
+    background: #fff var(--crop) no-repeat;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(32, 36, 43, 0.09);
+  }
+
   &__link {
-    padding: 0.65rem 0 0.65rem 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: $publication-thumb-gap;
+    padding: 0.45rem 0 0.45rem 0.65rem;
     border-left: 1px solid var(--global-border-color);
     color: var(--global-text-color-light);
     font-size: 0.9rem;
 
     @include breakpoint($large) {
-      padding-block: 0.35rem;
+      padding-block: 4px;
       font-size: 0.78rem;
     }
 
@@ -547,6 +574,10 @@
       box-shadow: inset 2px 0 currentColor;
       font-weight: 600;
     }
+  }
+
+  @media (min-width: $large) and (max-height: 749px) {
+    &__thumb { flex-basis: 39px; }
   }
 }
 
