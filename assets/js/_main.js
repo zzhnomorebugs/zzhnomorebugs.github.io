@@ -44,8 +44,8 @@ $(document).ready(function(){
     }
   });    
 
-  // init smooth scroll for same-page hash links only
-  $('a[href*="#"]:not([href="#"]):not(.image-popup)').filter(function() {
+  // The publications outline uses native fragment navigation and scroll-margin.
+  $('a[href*="#"]:not([href="#"]):not(.image-popup)').not('#publications-nav a').filter(function() {
     return this.hash && document.getElementById(this.hash.slice(1));
   }).smoothScroll({offset: -65});
 
@@ -85,65 +85,75 @@ $(document).ready(function(){
   $('.recent-highlight-card__poster .image-popup').magnificPopup(imagePopupOptions);
   $('.image-popup').not('.recent-highlight-card__poster .image-popup').magnificPopup(imagePopupOptions);
 
-  // Publications navigation scroll highlighting
+  // Publications outline
   if ($('#publications-nav').length > 0) {
     var publicationsNav = $('#publications-nav');
-    var navLinks = publicationsNav.find('.publications-nav__link');
-    var publications = $('.archive__item[id^="publication-"]');
+    var outline = publicationsNav.closest('.publications-page__nav')[0];
     var publicationsToggle = $('#publications-nav-toggle');
+    var navLinks = publicationsNav.find('a');
+    var entries = navLinks.map(function() {
+      var target = document.getElementById(this.getAttribute('href').slice(1));
+      if (!target) return;
+
+      // At a category heading, mark the first paper in that group.
+      var link = this.classList.contains('publications-nav__category-title')
+        ? $(this).next().find('a')[0] : this;
+      return { target: target, link: link };
+    });
+    var currentLink;
+
+    function setOutlineOpen(open) {
+      publicationsNav.toggleClass('is-collapsed', !open);
+      publicationsToggle.attr('aria-expanded', String(open));
+    }
 
     publicationsToggle.on('click', function() {
-      var expanded = publicationsNav.hasClass('is-collapsed');
-      publicationsNav.toggleClass('is-collapsed');
-      $(this).attr('aria-expanded', expanded ? 'true' : 'false');
+      setOutlineOpen(publicationsNav.hasClass('is-collapsed'));
     });
-    
-    function updateActiveNav() {
-      var scrollTop = $(window).scrollTop();
-      var mastheadHeight = 64; // Should match $masthead-height
-      var offset = mastheadHeight + 100;
-      
-      var current = '';
-      publications.each(function() {
-        var publication = $(this);
-        var publicationTop = publication.offset().top - offset;
-        
-        if (scrollTop >= publicationTop) {
-          current = publication.attr('id');
-        }
-      });
-      
-      navLinks.removeClass('active');
-      if (current) {
-        navLinks.filter('[href="#' + current + '"]').addClass('active');
+
+    navLinks.on('click', function() {
+      setOutlineOpen(false);
+    });
+
+    $(outline).on('keydown', function(event) {
+      if (event.key === 'Escape' && publicationsToggle.is(':visible')) {
+        setOutlineOpen(false);
+        publicationsToggle.trigger('focus');
+      }
+    });
+
+    function updateActiveNav(event) {
+      if (!entries.length) return;
+      var atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      var index = entries.length - 1;
+      var readingLine = 164; // 100px below the fixed masthead
+      while (!atBottom && index > 0 && entries[index].target.getBoundingClientRect().top > readingLine) {
+        index--;
+      }
+
+      var link = entries[index].link;
+      if (link !== currentLink) {
+        if (currentLink) currentLink.removeAttribute('aria-current');
+        currentLink = link;
+        link.setAttribute('aria-current', 'location');
+      } else if (event && event.type === 'scroll') {
+        return;
+      }
+
+      if (publicationsToggle.is(':visible')) return;
+      var bounds = link.getBoundingClientRect();
+      var panel = outline.getBoundingClientRect();
+      if (link === entries[0].link) {
+        outline.scrollTop = 0;
+      } else if (bounds.top < panel.top) {
+        outline.scrollTop += bounds.top - panel.top;
+      } else if (bounds.bottom > panel.bottom) {
+        outline.scrollTop += bounds.bottom - panel.bottom;
       }
     }
-    
-    // Update on scroll
-    $(window).on('scroll', function() {
-      updateActiveNav();
-    });
-    
-    // Update on page load
+
+    $(window).on('load scroll resize', updateActiveNav);
     updateActiveNav();
-    
-    // Smooth scroll for nav links
-    navLinks.on('click', function(e) {
-      e.preventDefault();
-      var target = $(this).attr('href');
-      if (target) {
-        var targetElement = $(target);
-        if (targetElement.length) {
-          $('html, body').animate({
-            scrollTop: targetElement.offset().top - 64
-          }, 500);
-          if ($(window).width() < 925) {
-            publicationsNav.addClass('is-collapsed');
-            publicationsToggle.attr('aria-expanded', 'false');
-          }
-        }
-      }
-    });
   }
 
   // Research page TOC scroll highlighting

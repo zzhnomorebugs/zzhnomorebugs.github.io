@@ -1,0 +1,14 @@
+<ul class="publications-nav__items">
+  {% for paper in include.papers %}
+    {% assign project = site.data.timeline.projects | where: 'publication', paper.slug | first %}
+    {% assign label = project.short_title | default: project.name | default: paper.title %}
+    {% if page.lang == 'zh-CN' %}
+      {% assign label = project.short_title_zh | default: label %}
+    {% endif %}
+    <li>
+      <a href="#publication-{{ paper.title | slugify }}" class="publications-nav__link" title="{{ paper.title | escape }}">
+        {{ label | escape }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>

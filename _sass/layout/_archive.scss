@@ -389,10 +389,16 @@
    PUBLICATIONS PAGE LAYOUT
    ========================================================================== */
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.publications-page) {
+    scroll-behavior: smooth;
+  }
+}
+
 .publications-page {
   @include breakpoint($large) {
     display: flex;
-    gap: 2em;
+    gap: 24px;
   }
 
   &__content {
@@ -410,7 +416,7 @@
 
     @include breakpoint($large) {
       order: 1;
-      width: 220px;
+      width: 232px;
       flex-shrink: 0;
       margin: 0;
       padding: 0;
@@ -420,6 +426,7 @@
       top: calc(#{$masthead-height} + 1em);
       max-height: calc(100vh - #{$masthead-height} - 2em);
       overflow-y: auto;
+      scrollbar-width: thin;
       align-self: flex-start;
     }
   }
@@ -438,8 +445,6 @@
   color: var(--global-text-color);
   font-size: 0.95rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   cursor: pointer;
 
   &[aria-expanded='true'] span[aria-hidden] {
@@ -472,20 +477,9 @@
 
   .no-js .publications-nav-toggle { display: none; }
   .no-js .publications-nav.is-collapsed { display: block; padding: 1rem; }
-
-  .publications-nav .publications-nav__link {
-    padding: 0.6rem 0;
-    font-size: 0.9rem;
-    color: var(--global-text-color);
-    text-decoration: none;
-  }
 }
 
 .publications-nav {
-  margin: 0;
-  padding: 0;
-  border-top: none;
-
   &.is-collapsed {
     display: none;
 
@@ -494,85 +488,64 @@
     }
   }
 
-  &__header {
-    display: none;
-    margin-bottom: 1em;
-    padding-bottom: 0.75em;
-    border-bottom: 1px solid var(--global-border-color);
-
-    @include breakpoint($large) {
-      display: block;
-    }
-
-    h3 {
-      margin: 0;
-      font-size: $type-size-6;
-      font-weight: 600;
-      color: var(--global-text-color);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-  }
-
-  &__list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  &__category {
-    margin-bottom: 1em;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  &__category-title {
-    display: block;
-    margin-bottom: 0.5em;
-    font-weight: 600;
-    font-size: $type-size-6;
-    color: var(--global-text-color);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
+  &__list,
   &__items {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  &__item {
-    margin-bottom: 0.25em;
+  &__category + &__category {
+    margin-top: 1rem;
+  }
 
-    &:last-child {
-      margin-bottom: 0;
+  a {
+    display: block;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    transition: color 0.15s ease;
+
+    &, &:hover {
+      text-decoration: none;
+    }
+
+    &:hover {
+      color: var(--global-link-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--global-link-color);
+      outline-offset: -2px;
+    }
+  }
+
+  &__category-title {
+    padding: 0.25rem 0 0.4rem;
+    color: var(--global-text-color);
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    @include breakpoint($large) {
+      font-size: 0.85rem;
     }
   }
 
   &__link {
-    display: block;
-    padding: 0.35em 0.5em;
+    padding: 0.65rem 0 0.65rem 0.7rem;
+    border-left: 1px solid var(--global-border-color);
     color: var(--global-text-color-light);
-    text-decoration: none;
-    transition: all 0.2s ease-in-out;
-    line-height: 1.4;
-    font-size: $type-size-7;
-    border-radius: $border-radius;
+    font-size: 0.9rem;
 
-    &:hover {
-      color: var(--global-link-color);
-      text-decoration: none;
-      background: rgba(0, 0, 0, 0.03);
+    @include breakpoint($large) {
+      padding-block: 0.35rem;
+      font-size: 0.78rem;
     }
 
-    &.active {
+    &[aria-current="location"] {
       color: var(--global-link-color);
-      font-weight: 500;
-      border-left: 2px solid var(--global-link-color);
-      background: rgba(0, 0, 0, 0.02);
+      border-color: currentColor;
+      box-shadow: inset 2px 0 currentColor;
+      font-weight: 600;
     }
   }
 }
