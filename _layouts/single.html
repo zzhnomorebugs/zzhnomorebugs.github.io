@@ -36,6 +36,8 @@ layout: default
         
         {% if page.collection == 'scholar' %}
           <p> {{ page.type }}, <i>{{ page.venue }}</i>, {{ page.date | default: "1900-01-01" | date: "%Y" }} </p>
+        {% elsif page.collection == 'publications' and page.volume and page.issue and page.pages %}
+          <p>Published in <i>{{ page.venue }}</i>{% include journal-details.html paper=page %}</p>
         {% elsif page.venue and page.date %}
           <p>Published in <i>{{ page.venue }}</i>, {{ page.date | default: "1900-01-01" | date: "%Y" }} </p>
         {% elsif page.date %}

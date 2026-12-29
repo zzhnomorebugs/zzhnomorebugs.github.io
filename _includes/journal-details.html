@@ -1,0 +1,4 @@
+{%- if include.paper.volume and include.paper.issue and include.paper.pages -%}
+, {{ include.paper.volume }}({{ include.paper.issue }}), {{ include.paper.pages }} ({{ include.paper.date | date: "%Y" }})
+  {%- if include.paper.paperurl contains "https://doi.org/" %} · DOI {{ include.paper.paperurl | remove_first: "https://doi.org/" }}{% endif -%}
+{%- endif -%}

@@ -200,8 +200,7 @@ MSA modeling: Shanghai AI Laboratory, Jun. - Dec. 2025; controllable editing: Te
 <article class="cv-paper cv-paper--published">
 <span class="cv-paper-mark"><img src="{{ base_path }}/images/venues/ieee.svg" alt="" loading="lazy" width="32" height="32"></span>
 <div class="cv-paper-text" markdown="1">
-[On Diffusion Process in SE(3)-invariant Space.](https://arxiv.org/abs/2403.01430)<br>
-**Zihan Zhou**, Ruiying Liu, Jiachen Zheng, Xiaoxue Wang, Tianshu Yu<sup>#</sup>. IEEE TPAMI.
+{% include cv-journal.html slug="se3-diffusion" %}
 </div>
 </article>
 

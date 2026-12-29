@@ -36,7 +36,7 @@
       </h3>
       <div class="recent-highlight-card__body">
         {% if post.authors %}<p class="recent-highlight-card__authors">{{ post.authors }}</p>{% endif %}
-        {% if venue_label != empty %}<p class="recent-highlight-card__venue">{{ venue_label }}</p>{% endif %}
+        {% if venue_label != empty %}<p class="recent-highlight-card__venue">{{ venue_label }}{% include journal-details.html paper=post %}</p>{% endif %}
         {% if display_summary %}<p class="recent-highlight-card__summary">{{ display_summary }}</p>{% endif %}
         {% if post.arxivurl or post.paperurl or poster_url or post.githuburl or walkthrough %}
           <div class="recent-highlight-card__links">

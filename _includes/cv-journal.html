@@ -1,0 +1,5 @@
+{% assign cv_paper = site.publications | where: 'slug', include.slug | first %}
+{% if cv_paper %}
+<a href="{{ cv_paper.paperurl }}">{{ cv_paper.title | escape }}.</a><br>
+{{ cv_paper.authors }}. {{ cv_paper.venue_short | default: cv_paper.venue }}{% include journal-details.html paper=cv_paper %}{% if cv_paper.arxivurl %} · <a href="{{ cv_paper.arxivurl }}">arXiv</a>{% endif %}
+{% endif %}

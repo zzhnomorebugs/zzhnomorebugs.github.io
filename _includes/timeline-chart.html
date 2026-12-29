@@ -43,7 +43,12 @@
         {% capture walkthrough_url %}{% include publication-walkthrough-url.html slug=project.publication %}{% endcapture %}
         {% assign walkthrough_url = walkthrough_url | strip %}
         <li>
-          {% if pub %}<a href="{{ publications_base | relative_url }}#publication-{{ pub.title | slugify }}">{{ project.name }}</a>{% else %}{{ project.name }}{% endif %} · {{ project.start }} – {{ project.end | default: 'Present' }}
+          {% if pub %}<a href="{{ publications_base | relative_url }}#publication-{{ pub.title | slugify }}">{{ project.name | default: pub.title }}</a>{% else %}{{ project.name }}{% endif %} · {{ project.start }} – {{ project.end | default: 'Present' }}
+          {% if pub.volume %}
+            · {{ pub.venue }}{% include journal-details.html paper=pub %}
+            {% if pub.paperurl %} · <a href="{{ pub.paperurl }}">{% if is_zh %}论文{% else %}Paper{% endif %}</a>{% endif %}
+            {% if pub.arxivurl %} · <a href="{{ pub.arxivurl }}">arXiv</a>{% endif %}
+          {% endif %}
           {% if walkthrough_url != empty %} · <a href="{{ walkthrough_url | escape }}">{% if is_zh %}项目讲解{% else %}Project walkthrough{% endif %}</a>{% endif %}
         </li>
       {% endfor %}
@@ -75,9 +80,11 @@
       {% assign img_url = image_path | prepend: '/images/' | relative_url %}
     {% endif %}
   {% endif %}
-  {% assign short_title = project.short_title | default: project.name %}
+  {% assign project_name = project.name | default: pub.title %}
+  {% assign short_title = project.short_title | default: project_name %}
   {% if is_zh %}{% assign short_title = project.short_title_zh | default: short_title %}{% endif %}
   {% assign summary = pub.tldr | default: pub.excerpt %}
+  {% capture journal_details %}{% include journal-details.html paper=pub %}{% endcapture %}
   {% assign venue_key = pub.venue | downcase %}
   {% assign venue_logo = nil %}
   {% if venue_key contains 'tpami' %}{% assign venue_logo = 'ieee' %}
@@ -91,7 +98,7 @@
   {% if is_zh %}{% assign summary = pub.tldr_zh | default: pub.excerpt_zh | default: summary %}{% endif %}
   {
     "id": {{ project.publication | default: forloop.index0 | jsonify }},
-    "name": {{ project.name | jsonify | replace: '<', '\u003c' }},
+    "name": {{ project_name | jsonify | replace: '<', '\u003c' }},
     "shortTitle": {{ short_title | jsonify | replace: '<', '\u003c' }},
     "title": {{ pub.title | default: project.name | jsonify | replace: '<', '\u003c' }},
     "start": {{ project.start | jsonify }},
@@ -104,7 +111,7 @@
     "arxiv": {{ pub.arxivurl | jsonify }},
     "code": {{ pub.githuburl | jsonify }},
     "poster": {{ pub.posterurl | jsonify }},
-    "venue": {{ pub.venue | replace: 'ICML', 'ICML ' | replace: 'ICLR', 'ICLR ' | replace: 'NeurIPS', 'NeurIPS ' | replace: 'arxiv', 'arXiv' | strip | jsonify }},
+    "venue": {{ pub.venue | replace: 'ICML', 'ICML ' | replace: 'ICLR', 'ICLR ' | replace: 'NeurIPS', 'NeurIPS ' | replace: 'arxiv', 'arXiv' | strip | append: journal_details | jsonify }},
     "venueLogo": {% if venue_logo %}{{ venue_logo | prepend: '/images/venues/' | append: venue_logo_ext | relative_url | jsonify }}{% else %}null{% endif %},
     "publicationYear": {% if pub.date and project.hide_publication_year != true %}{{ pub.date | date: '%Y' | jsonify }}{% else %}null{% endif %},
     "lane": {{ project.lane }}
